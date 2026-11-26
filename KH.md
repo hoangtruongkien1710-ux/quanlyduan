@@ -211,3 +211,4 @@ Cần anh/chị chốt:
 - 2026-11-26: Tam dung ke hoach link cho khach (9c); dung Xuat Excel o Ket qua cong viec.
 - 2026-11-26: Xuat Excel Ket qua cong viec: bo loc (AutoFilter) o hang tieu de; cot Link SP du moi link (moi link 1 dong trong o), link dau bam duoc; sheet moi 'Danh sach link' moi link 1 dong (co Phong ban, Nguoi thuc hien, Hang muc), link bam duoc, co AutoFilter. Man Ket qua cong viec: loc o tieu de cot (Nguoi: Phong ban -> Nhan vien; Du an > cong viec: du an, hang muc, cong viec; Loai; Tien do) + Bo loc cot nay. Thu 3101 + DB thu.
 - 2026-11-26: Them kinhnghiemapp.md (kinh nghiem lam app + trien khai VPS nhanh: quy trinh, capnhat.sh, pm2, loi da gap, kiem thu, giao dien).
+- 2026-11-26: Bo sung kinhnghiemapp.md (cai VPS A-Z, HTTPS, sao luu cron, an toan, mau prompt). Xem file kinhnghiemapp.md o thu muc goc.

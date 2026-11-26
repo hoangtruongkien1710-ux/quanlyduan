@@ -87,3 +87,52 @@ Có `--dry-run` để xem trước. **Script không chạy `docker compose`**, n
 - Yêu cầu rõ từng việc, gửi ảnh chụp chỗ cần sửa.
 - File lớn: bảo AI "tìm theo tên hàm rồi sửa", không đọc cả file.
 - Mỗi việc xong: commit + 1 dòng nhật ký. Hôm sau mở phiên mới vẫn nối tiếp được.
+
+## 9. Cài VPS từ đầu (A–Z, cho app mới)
+
+```
+sudo apt update && sudo apt install -y docker.io docker-compose-plugin git curl
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash - && sudo apt install -y nodejs
+sudo npm install -g pm2
+sudo usermod -aG docker $USER        # đăng xuất / vào lại để có quyền docker
+git clone <repo> ~/<app> && cd ~/<app>
+cp .env.example .env && nano .env    # điền mật khẩu DB, DB_PORT, khoá bí mật…
+docker compose --env-file .env up -d
+npm install && npx prisma migrate deploy && npm run build
+./capnhat.sh                         # lần đầu: đăng ký pm2
+pm2 startup                          # chép dòng sudo … nó in ra và chạy
+pm2 save
+```
+
+- Mở cổng app trên tường lửa (nếu có): `sudo ufw allow <cổng>/tcp`. **Không mở cổng database.**
+- Nên có **tên miền + HTTPS**: dùng Caddy (tự lấy chứng chỉ). Ví dụ file Caddyfile:
+  `app.tenmien.vn { reverse_proxy 127.0.0.1:<cổng> }`
+- **Sao lưu tự động hằng ngày** (`crontab -e`), giữ 14 ngày:
+  `0 2 * * * docker exec <container_db> pg_dump -U <user> <db> > ~/backups/daily_$(date +\%F).sql && find ~/backups -name 'daily_*.sql' -mtime +14 -delete`
+- Kiểm tra app sống: `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:<cổng>/` phải ra 200.
+
+## 10. An toàn khi làm việc
+
+- **Che token / mật khẩu / mã đăng nhập trước khi chụp màn hình gửi AI.** Nếu lỡ lộ: thu hồi và tạo mã mới ngay (ví dụ đổi token bot Telegram ở BotFather).
+- Phân quyền luôn **kiểm tra ở máy chủ**, không chỉ ẩn nút trên giao diện.
+- Luôn sao lưu DB trước khi cập nhật (capnhat.sh tự làm).
+- Thao tác không hoàn tác được (xoá DB, "Làm trắng dữ liệu", `docker compose down -v`, `prisma migrate reset`): hỏi lại trước khi làm.
+
+## 11. Nên làm sớm cho app sau
+
+- Ngay từ đầu: `capnhat.sh`, pm2, `DB_PORT` trong `.env`, cron sao lưu hằng ngày.
+- Tên miền + HTTPS trước khi gửi link cho người ngoài.
+- Một quy tắc tính số liệu dùng chung mọi nơi (màn hình, báo cáo, Excel). Ví dụ: "Công việc khác" = 1 sản phẩm / kết quả. Tránh mỗi chỗ tính một kiểu.
+- (Tuỳ chọn) Dockerfile cho app, nếu muốn chạy app cũng bằng Docker.
+
+## 12. Mẫu prompt khởi đầu cho app mới
+
+```
+Tôi muốn làm app <tên app> cho công ty: <mô tả ngắn, ai dùng, chức năng chính>.
+Công nghệ: Next.js 15 + PostgreSQL 16 (Docker) + Prisma, chạy local trước rồi lên VPS bằng pm2.
+Đọc kinhnghiemapp.md trước. Hãy:
+1) Viết KH.md (kế hoạch, phân quyền, giai đoạn) và CLAUDE.md ngắn, chờ tôi duyệt rồi mới code.
+2) Dùng cổng app <cổng>, DB_PORT <cổng DB>, có .env.example, capnhat.sh, .gitignore an toàn.
+3) Mỗi bước xong: commit ở máy, ghi 1 dòng Nhật ký trong KH.md, không push.
+Trả lời bằng tiếng Việt, ngắn gọn.
+```
