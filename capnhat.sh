@@ -55,6 +55,10 @@ else
   git pull --ff-only || die "Không pull được (code trên VPS lệch với GitHub). Chưa thay đổi gì, app cũ vẫn chạy."
   CHANGED=$(git diff --name-only "$OLD" HEAD)
 fi
+# Nếu chính capnhat.sh vừa được cập nhật: chạy lại bản mới (bash đã nạp bản cũ vào bộ nhớ).
+if [ "$DRY" = 0 ] && [ -z "${CAPNHAT_REEXEC:-}" ] && echo "$CHANGED" | grep -qx "capnhat.sh"; then
+  echo "   capnhat.sh vừa được cập nhật — chạy lại bằng bản mới."; exec env CAPNHAT_REEXEC=1 bash "$DIR/capnhat.sh" "$@"
+fi
 NEW=$(git rev-parse --short HEAD)
 echo "   Bản trước: $OLD  →  bản hiện tại: $NEW"
 
