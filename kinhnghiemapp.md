@@ -35,7 +35,7 @@ Dùng file này làm "bài học sẵn" khi làm app mới. Chép file vào thư
 
 1. Trên VPS: `git clone <repo> ~/<app>`, tạo `.env` riêng cho VPS (cổng DB riêng qua biến `DB_PORT`).
 2. `docker compose --env-file .env up -d` (database), `npm install`, `npx prisma migrate deploy`, `npm run build`.
-3. Lần đầu chạy `./capnhat.sh`: script tự đăng ký app với **pm2**.
+3. Lần đầu chạy `./capnhat.sh`: script tự đăng ký app với **pm2** qua `ecosystem.config.js`. **Không** đăng ký pm2 bằng chuỗi lệnh kiểu `pm2 start "npx next start …"`.
 4. Cho pm2 tự chạy khi VPS khởi động lại: `pm2 startup` → chép dòng `sudo …` nó in ra và chạy → `pm2 save`.
 5. Kiểm tra: `pm2 list` thấy app "online".
 
@@ -63,6 +63,7 @@ Có `--dry-run` để xem trước. **Script không chạy `docker compose`**, n
 | Sao lưu ra file 0 byte | Gõ nhầm tên container (để nguyên chữ mẫu) | Xem tên thật bằng `docker ps`. Script dừng nếu file sao lưu rỗng |
 | Lệnh dài bị xuống dòng giữa chừng | Dán lệnh nhiều dòng vào terminal | Mỗi lệnh 1 dòng, gõ xong Enter rồi mới dán lệnh tiếp |
 | Gõ `pm2` trên Windows báo không có | Đang ở máy tính chứ không phải VPS (dấu nhắc `PS C:\…`) | Chú ý dấu nhắc: `kiensmee@…:~$` mới là VPS |
+| pm2 restart hàng trăm nghìn lần, log `EADDRINUSE` | pm2 chạy qua `bash -c "npx next start …"` → restart chỉ tắt bash, `next-server` con mồ côi vẫn giữ cổng | Dùng `ecosystem.config.js` gọi thẳng `node node_modules/next/dist/bin/next start`; đặt `min_uptime` + `max_restarts` + `exp_backoff_restart_delay`; thỉnh thoảng xem cột ↺ trong `pm2 status` |
 | Đăng nhập chậm (bản Apps Script) | Đọc cả bảng Google Sheet mỗi lần | Chuyển sang database thật (PostgreSQL): đăng nhập ~50 ms |
 
 ## 6. Kiểm thử an toàn

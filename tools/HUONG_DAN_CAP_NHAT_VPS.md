@@ -80,3 +80,28 @@ pm2 start quanlyduan
 - Bấm "Làm trắng dữ liệu" trong app khi không định xoá hết.
 - Sửa code trực tiếp trên VPS: sửa ở máy tính, push lên GitHub rồi chạy `./capnhat.sh`.
 - Đụng vào các app khác trên VPS (các cổng 3000, 3100, 3180, 3210, 7500, …).
+
+## Sự cố: pm2 khởi động lại liên tục, log báo `EADDRINUSE …:3200`
+
+**Nguyên nhân (đã gặp 04–07/12/2026):** bản cũ của capnhat.sh đăng ký pm2 bằng chuỗi `bash -c "npx next start …"`. Khi pm2 khởi động lại, nó chỉ tắt `bash`; tiến trình con `next-server` vẫn sống ("mồ côi") và giữ cổng 3200. pm2 bật bản mới thì bị báo cổng bận, rồi lặp vô hạn hàng trăm nghìn lần, tốn CPU và log.
+
+**Cách chạy mới:** pm2 chạy theo file `ecosystem.config.js`: gọi thẳng `node node_modules/next/dist/bin/next start -p 3200 -H 0.0.0.0`, có giới hạn chống lặp (`min_uptime`, `max_restarts`, `exp_backoff_restart_delay`). `./capnhat.sh` tự làm tất cả các bước dưới đây.
+
+Xử lý tay (chỉ trong user `kiensmee`, cổng 3200):
+```
+pm2 stop quanlyduan                      # cắt vòng lặp ngay (web vẫn chạy nhờ tiến trình đang giữ cổng)
+ss -tlnp 'sport = :3200'                 # xem PID đang giữ cổng
+ps -o pid,ppid,user,lstart,cmd -p <PID>  # xem PID đó là gì, PPID là ai
+readlink /proc/<PID>/cwd                 # phải là /home/kiensmee/quanlyduan mới được tắt
+pm2 delete quanlyduan
+kill <PID>                               # đợi ~10 giây; còn thì: kill -9 <PID>
+pm2 flush quanlyduan                     # xoá log cũ
+cd ~/quanlyduan && git pull && ./capnhat.sh
+```
+Tuỳ chọn: tự xoay vòng log, không để log phình to: `pm2 install pm2-logrotate`.
+
+Kiểm tra sau khi sửa:
+- `pm2 status`: quanlyduan **online**, cột ↺ đứng yên sau 1 phút.
+- `ss -tlnp 'sport = :3200'`: đúng 1 tiến trình, PID trùng với `pm2 pid quanlyduan`.
+- `pm2 logs quanlyduan --err --lines 20 --nostream`: không còn `EADDRINUSE` mới.
+- `curl -I http://127.0.0.1:3200` trả `200`.

@@ -70,42 +70,49 @@ else echo "   Không có migration mới — bỏ qua."; fi
 step "5/7 Build"
 run "npm run build" || die "Build lỗi — app cũ VẪN ĐANG CHẠY. Quay lại bản trước: git checkout $OLD"
 
-step "6/7 Khởi động lại app"
-if pm2 describe "$APP" >/dev/null 2>&1; then
-  run "pm2 restart '$APP' --update-env"
-else
-  echo "   Lần đầu dùng pm2: tắt app chạy tay trên cổng $PORT rồi đăng ký pm2."
-  PIDS=$(ss -ltnp "sport = :$PORT" 2>/dev/null | grep 'next-server' | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u || true)
-  if [ -n "$PIDS" ]; then
-    run "kill $PIDS"
-    if [ "$DRY" = 0 ]; then
-      for _ in $(seq 1 15); do ss -ltn "sport = :$PORT" | grep -q LISTEN || break; sleep 1; done
-      if ss -ltn "sport = :$PORT" | grep -q LISTEN; then
-        PIDS=$(ss -ltnp "sport = :$PORT" 2>/dev/null | grep 'next-server' | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u || true)
-        [ -n "$PIDS" ] && kill -9 $PIDS; sleep 2
-      fi
+step "6/7 Khởi động lại app (pm2 + ecosystem.config.js)"
+# Chỉ tắt tiến trình giữ cổng $PORT khi nó thuộc user hiện tại VÀ chạy đúng trong thư mục app này.
+# Tiến trình của user khác / thư mục khác: dừng script, KHÔNG tắt.
+free_port() {
+  local pids pid cwd left
+  pids=$(ss -ltnp "sport = :$PORT" 2>/dev/null | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u || true)
+  if ss -ltn "sport = :$PORT" | grep -q LISTEN && [ -z "$pids" ]; then
+    die "Cổng $PORT đang bị chương trình của user khác giữ — không tắt. Kiểm tra: ss -ltnp 'sport = :$PORT'"
+  fi
+  for pid in $pids; do
+    cwd=$(readlink "/proc/$pid/cwd" 2>/dev/null || true)
+    if [ "$cwd" != "$DIR" ]; then
+      die "Cổng $PORT do PID $pid giữ (thư mục: ${cwd:-không rõ}) — không phải app này, không tắt."
     fi
-  fi
-  if [ "$DRY" = 0 ] && ss -ltn "sport = :$PORT" | grep -q LISTEN; then
-    die "Cổng $PORT vẫn bận bởi chương trình khác — kiểm tra: ss -ltnp | grep $PORT"
-  fi
-  run "pm2 start 'npx next start -p $PORT -H 0.0.0.0' --name '$APP' --cwd '$DIR'"
-  run "pm2 save"
-  echo "   Để app tự bật khi VPS khởi động lại: xem tools/HUONG_DAN_CAP_NHAT_VPS.md (pm2 startup)."
-fi
+    echo "   Tắt tiến trình cũ còn giữ cổng $PORT: PID $pid ($(ps -o cmd= -p "$pid" 2>/dev/null | cut -c1-60))"
+    run "kill $pid"
+  done
+  [ "$DRY" = 1 ] && return 0
+  for _ in $(seq 1 10); do ss -ltn "sport = :$PORT" | grep -q LISTEN || return 0; sleep 1; done
+  left=$(ss -ltnp "sport = :$PORT" 2>/dev/null | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u || true)
+  for pid in $left; do
+    [ "$(readlink "/proc/$pid/cwd" 2>/dev/null)" = "$DIR" ] && { echo "   Buộc tắt PID $pid"; kill -9 "$pid" || true; }
+  done
+  sleep 2
+  if ss -ltn "sport = :$PORT" | grep -q LISTEN; then die "Cổng $PORT vẫn bận — kiểm tra: ss -ltnp 'sport = :$PORT'"; fi
+}
+# Bỏ đăng ký cũ (kể cả kiểu cũ bọc "bash -c npx next start"), dọn tiến trình sót, rồi chạy lại bằng ecosystem.config.js.
+if pm2 describe "$APP" >/dev/null 2>&1; then run "pm2 delete '$APP'"; fi
+free_port
+run "PORT='$PORT' pm2 start ecosystem.config.js"
+run "pm2 save"
 
 step "7/7 Kiểm tra app"
-if [ "$DRY" = 1 ]; then echo "   [thử] chờ http://127.0.0.1:$PORT/ trả về 200"; echo; echo "Xong chế độ thử."; exit 0; fi
-CODE=000
-for _ in $(seq 1 30); do
-  CODE=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/" || true)
-  [ "$CODE" = 200 ] && break; sleep 1
-done
-if [ "$CODE" = 200 ]; then
-  echo; echo "Cập nhật xong — bản $NEW đang chạy ở cổng $PORT. Mở app và bấm Ctrl+F5."
+if [ "$DRY" = 1 ]; then echo "   [thử] chờ 20 giây, kiểm tra pm2 online, số lần restart không tăng, http://127.0.0.1:$PORT/ trả mã < 500"; echo; echo "Xong chế độ thử."; exit 0; fi
+restarts() { pm2 jlist 2>/dev/null | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const a=JSON.parse(s).find(x=>x.name==='$APP');console.log(a?a.pm2_env.restart_time+' '+a.pm2_env.status:'0 missing');}catch(e){console.log('0 unknown');}})"; }
+R1=$(restarts); sleep 20; R2=$(restarts)
+CODE=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/" || true)
+OWN=$(ss -ltnp "sport = :$PORT" 2>/dev/null | grep -o 'pid=[0-9]*' | wc -l)
+if [ "${R2#* }" = online ] && [ "${R1%% *}" = "${R2%% *}" ] && [ "${CODE:-000}" -ge 200 ] && [ "${CODE:-000}" -lt 500 ]; then
+  echo; echo "Cập nhật xong — bản $NEW đang chạy ở cổng $PORT (pm2: online, restart ${R2%% *}, HTTP $CODE, tiến trình giữ cổng: $OWN). Mở app và bấm Ctrl+F5."
 else
-  echo "!! App chưa trả lời (mã $CODE). 20 dòng log cuối:"
-  pm2 logs "$APP" --lines 20 --nostream || true
+  echo "!! App chưa ổn: pm2 '${R2#* }', số restart ${R1%% *} → ${R2%% *}, HTTP ${CODE:-000}. 20 dòng log lỗi gần nhất:"
+  pm2 logs "$APP" --err --lines 20 --nostream || true
   echo
   echo "Quay lại bản trước:   git checkout $OLD && npm run build && pm2 restart $APP"
   echo "Bản sao lưu dữ liệu vừa tạo: $BK  (cách khôi phục: xem tools/HUONG_DAN_CAP_NHAT_VPS.md — GHI ĐÈ dữ liệu, chỉ làm khi thật cần)"
