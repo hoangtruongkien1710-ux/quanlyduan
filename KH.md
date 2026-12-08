@@ -177,6 +177,30 @@ Cần anh/chị chốt:
 - Link có hạn dùng không (vd 6 tháng) hay dùng mãi đến khi tắt?
 - VPS đã có tên miền + HTTPS chưa (để gửi link cho khách)?
 
+## 9d. Kế hoạch: Việc hằng ngày thay cho Giờ làm (CHỜ DUYỆT, 08/12/2026)
+Mục tiêu: nhập 1 lần dùng cho cả báo cáo dự án lẫn báo cáo hằng ngày. Bỏ hẳn việc ghi giờ.
+
+1. Menu "Việc bổ sung" đổi thành **"Việc hằng ngày"** (thay cho "📅 Việc hôm nay" trong Công việc). Một trang theo ngày, gồm:
+   a) **Dự kiến làm hôm nay:** buổi sáng nhân viên tích chọn các việc (từ việc mình được giao) sẽ làm trong ngày. Chỉ để Account / quản lý biết, không có giờ.
+   b) **Kết quả trong ngày:** kết quả công việc đã được "đưa vào việc hằng ngày" (xem mục 2), cùng các kết quả thêm ở mục c.
+   c) **Thêm kết quả khác:** chọn dự án (do quản lý tạo), gõ tên việc + kết quả. App tự tạo việc "⚡ Bổ sung" trong dự án đó, giao cho người ghi, và lưu kết quả. Báo cáo dự án tự có luôn.
+   - Có nút **Xem trước** (bảng gọn theo người + ngày) để chụp màn hình gửi giám đốc.
+   - Quản lý / Account xem được của mọi người, lọc Phòng ban → Nhân viên. Nhân viên chỉ thấy của mình.
+2. Form **Ghi kết quả công việc** có thêm ô **"Đưa vào việc hằng ngày"** (mặc định bật), tính theo Ngày thực hiện. Ghi 1 lần là hiện ở cả Kết quả công việc của dự án lẫn Việc hằng ngày.
+3. **Bỏ toàn bộ phần giờ làm:**
+   - nút "Ghi giờ làm", "Ghi trực tiếp vào dự án";
+   - tab "Giờ làm" trong popup công việc, cột giờ, dòng nhắc 17:00 chưa ghi giờ;
+   - các chỉ số giờ / OT / trùng lịch ở Tổng quan, Việc bổ sung, báo cáo.
+   Dữ liệu giờ cũ vẫn giữ trong database (chỉ ẩn), không xoá.
+4. **Báo cáo ngày** (mục Báo cáo) chuyển sang lấy từ Việc hằng ngày (dự kiến + kết quả), không dùng giờ.
+5. Kỹ thuật: thêm bảng lưu "dự kiến hôm nay" (ngày, nhân viên, việc) và cột đánh dấu "đưa vào việc hằng ngày" trên kết quả (migration mới; ./capnhat.sh tự chạy). Ước lượng: 1–2 phiên.
+
+Cần anh/chị chốt:
+- Ô "Đưa vào việc hằng ngày" mặc định bật hay tắt?
+- Việc hằng ngày có cần cột Trạng thái (Đang làm / Hoàn thành…) cho từng dòng như hiện nay không?
+- Tổng quan đang có các ô về giờ (nguồn lực, ai chưa có kế hoạch hôm nay…): đổi thành "ai chưa chọn việc dự kiến hôm nay / chưa có kết quả hôm nay" được không?
+- Màn Kế hoạch dự án (Gantt) hiện vẽ theo ngày bắt đầu – kết thúc, không theo giờ: giữ nguyên.
+
 ## 10. Nhật ký tiến độ
 - 23/11/2026: Kiểm tra môi trường: Docker 29.8, Compose 5.5, Node 26, npm 11. Tạo thư mục SMEE_NEXT, cài Next.js 15.5.4, Prisma 6.16.2. Viết KH.md.
 - 23/11/2026: Theo yêu cầu, chuyển thư mục vào `D:\WEBSITE SMEE\WEB NỘI BỘ` và đổi tên thành **Quản lý dự án và công việc** (giữ lịch sử git). Đang chờ duyệt kế hoạch trước khi làm Giai đoạn 1.
@@ -214,3 +238,4 @@ Cần anh/chị chốt:
 - 2026-11-26: Bo sung kinhnghiemapp.md (cai VPS A-Z, HTTPS, sao luu cron, an toan, mau prompt). Xem file kinhnghiemapp.md o thu muc goc.
 - 2026-12-07: Sua su co VPS crash-loop EADDRINUSE (350k restart): them ecosystem.config.js (pm2 chay thang node next, min_uptime/max_restarts/exp_backoff); capnhat.sh buoc 6 xoa dang ky cu, chi tat tien trinh giu cong 3200 neu cung user + cwd la thu muc app, roi pm2 start ecosystem; buoc 7 kiem tra 20s (online, restart khong tang, HTTP<500). Huong dan su co + kinh nghiem.
 - 2026-12-07: Da sua tren VPS (qua SSH hoalan-vps, user kiensmee): pm2 stop+flush, capnhat.sh -> pm2 chay bang ecosystem.config.js, tat tien trinh mo coi 2226273 (cwd dung thu muc app), quanlyduan online, restart 0 sau 2 phut, 1 tien trinh giu cong 3200, HTTP 200, log 4K. capnhat.sh: tu chay lai ban moi neu chinh no vua duoc cap nhat (lan dau chay ban cu da restart kieu cu).
+- 2026-12-08: Lap ke hoach Viec hang ngay thay cho Gio lam (KH.md 9d) — cho duyet.
