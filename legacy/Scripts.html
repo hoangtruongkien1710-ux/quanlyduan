@@ -1132,7 +1132,7 @@ try {
   const STICKY_SEL='.today-bar,.result-calendar,.filterbar,.seg,.timeline-toolbar,.chip-row,.bulk-bar,.pr-sum,.bgd-foot';
   // 2026-11-26: nút ▾ lọc ngay cạnh tên cột (kiểu Excel). Dùng lại đúng các ô lọc cũ (giữ id + xử lý), chỉ đổi chỗ đặt.
   const TH_PEOPLE=['#filterRole','#filterPerson','[data-action="clearPeopleFilter"]'];
-  const TH_CFG={tasks:{table:'table.task-table',cols:{'Công việc / hạng mục':['#taskProject','#taskCategory','#taskSub'],'Người thực hiện':TH_PEOPLE,'Ưu tiên':['#taskPrio'],'Trạng thái':['#taskStatus'],'Kết quả thời hạn':['#taskDl']}},
+  const TH_CFG={tasks:{table:'table.task-table',cols:{'Ưu tiên':['#taskPrio'],'Trạng thái':['#taskStatus'],'Kết quả thời hạn':['#taskDl']}},
     products:{table:'table.pr-table',cols:{'Người':TH_PEOPLE,'Dự án › công việc':['#taskProject','#taskCategory','#prTask'],'Loại':['#prType'],'Tiến độ':['#prStatus']}}};
   function segOn(x){const b=[...x.querySelectorAll('button')];return b.length>0&&!b[0].classList.contains('btn-primary')&&b.some(y=>y.classList.contains('btn-primary'));}
   function thFilters(root){const cfg=TH_CFG[S.view==='mywork'?'tasks':S.view];if(!cfg)return;const tbl=root.querySelector(cfg.table);if(!tbl)return;

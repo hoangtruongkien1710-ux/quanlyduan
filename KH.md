@@ -246,3 +246,4 @@ Cần anh/chị chốt:
 - 2026-12-08: Bo canh bao 'con N viec duoi X% — van co the giao them' khi giao viec (assignWarn tat) va cot 'San sang nhan viec moi / Con N viec duoi X%' o bang Kha nang nhan viec moi (Ke hoach du an). Giu: so lieu Duoi/Tu X% trong bang do, nguong o Thiet lap, nhac qua han / chua chon viec hom nay.
 - 2026-12-08: Viec bo sung: bo han o Nguoi thuc hien (ca popup tao viec va form ket qua mo tiep); luon la tai khoan dang nhap.
 - 2026-12-08: Viec hang ngay: an nhan '⚡ Bo sung' o cot Cong viec.
+- 2026-12-08: Cong viec: dua loc Du an, Hang muc, Dau viec, Phong ban -> Nhan vien tro lai khu Bo loc phia tren (theo yeu cau); tieu de cot van loc Uu tien, Trang thai, Ket qua thoi han, Cho/vuong.
