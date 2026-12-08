@@ -1306,7 +1306,7 @@ try {
       [{tenSanPham:'',loaiSanPham:draftType,soLuong:'1',links:'',tienDo:isRecurring(selected)?'100':'',ghiChu:'',moTaCongViec:''}];
     const pickHtml=t0?`<div class="permission-note">Công việc: <b>${esc(t0.tenCongViec)}</b> · ${esc(t0.tenDuAn)}${t0.hangMuc?' › '+esc(t0.hangMuc):''}</div><input type="hidden" name="taskId" value="${attr(t0.id)}">`:
       `<div class="form-grid">${taskCascade(allowed,selected?.id||'')}</div>`;
-    const person=S.me.manager&&!r?pick('employeeKey','Người thực hiện',[['','Theo người được giao'],...S.employees.map(e=>[e.key,e.name+(e.department?' · '+e.department:'')])],opts.emp||''):'';
+    const person=S.me.manager&&!r&&!opts.noPerson?pick('employeeKey','Người thực hiện',[['','Theo người được giao'],...S.employees.map(e=>[e.key,e.name+(e.department?' · '+e.department:'')])],opts.emp||''):'';
     const progress=`<div id="pfOverall">${field('taskPct','Tiến độ công việc (%)',r?.tienDoBaoCao||'','number','min="0" max="100" step="1"')}</div>`;
     const date=field('ngayThucHien','Ngày thực hiện',chosen,'date','required max="'+today()+'"');
     const recorded=r?`<p class="form-help span2">STT: ${esc(monthReportNumber(r)||'—')} · Ngày ghi: ${dateDisplay(recordedDate(r))}${r.sttBaoCao?' · Đổi ngày sẽ áp dụng cho các dòng cùng báo cáo.':''}</p>`:
@@ -2002,9 +2002,9 @@ try {
       apply();q&&q.focus();},0);}
   function dailyExtraForm(){const d=dailyDay(),k=S.me.key,pids=new Set(S.tasks.filter(t=>t.nguoiPhuTrachId===k).map(t=>t.duAnId)),ps=(S.me.manager?S.projects:S.projects.filter(p=>pids.has(p.id))).slice().sort((a,b)=>a.tenDuAn.localeCompare(b.tenDuAn,'vi'));
     if(!ps.length)return notify('Bạn chưa được giao việc trong dự án nào.',true);
-    const body=pick('duAnId','Dự án *',[['','— Chọn dự án —'],...ps.map(p=>[p.id,p.tenDuAn])],S.filterProject&&ps.some(p=>p.id===S.filterProject)?S.filterProject:'','','span2')+field('tenCongViec','Tên việc *','','text','maxlength="700" required','span2')+(S.me.manager?pick('nguoiPhuTrachId','Người thực hiện',(S.employees||[]).map(e=>[e.key,e.name+(e.department?' · '+e.department:'')]),S.me.key):'<div class="field"><label>Người thực hiện</label><input class="control" value="'+attr(S.me.name)+'" disabled></div>')+'<p class="subtle-note span2">Lưu xong sẽ mở form ghi kết quả (loại, số lượng, link…) — kết quả tự vào Việc hằng ngày và Kết quả công việc của dự án.</p>';
-    modal('＋ Việc bổ sung','Tạo việc ⚡ Bổ sung (người thực hiện: chính bạn) trong dự án rồi ghi kết quả.',body,'Tiếp tục',async x=>{if(!x.duAnId)throw new Error('Chọn dự án.');const t=await rpc('apiCreateAdhoc',S.token,{duAnId:x.duAnId,tenCongViec:x.tenCongViec,ngayGiao:d,deadline:d,nguoiPhuTrachId:S.me.manager?(x.nguoiPhuTrachId||S.me.key):S.me.key});
-      S.afterRefresh=()=>productForm('',t&&t.id,'',{date:d,emp:S.me.manager&&x.nguoiPhuTrachId&&x.nguoiPhuTrachId!==S.me.key?x.nguoiPhuTrachId:''});});}
+    const body=pick('duAnId','Dự án *',[['','— Chọn dự án —'],...ps.map(p=>[p.id,p.tenDuAn])],S.filterProject&&ps.some(p=>p.id===S.filterProject)?S.filterProject:'','','span2')+field('tenCongViec','Tên việc *','','text','maxlength="700" required','span2')+'<p class="subtle-note span2">Lưu xong sẽ mở form ghi kết quả (loại, số lượng, link…) — kết quả tự vào Việc hằng ngày và Kết quả công việc của dự án.</p>';
+    modal('＋ Việc bổ sung','Tạo việc ⚡ Bổ sung trong dự án cho chính bạn rồi ghi kết quả.',body,'Tiếp tục',async x=>{if(!x.duAnId)throw new Error('Chọn dự án.');const t=await rpc('apiCreateAdhoc',S.token,{duAnId:x.duAnId,tenCongViec:x.tenCongViec,ngayGiao:d,deadline:d,nguoiPhuTrachId:S.me.key});
+      S.afterRefresh=()=>productForm('',t&&t.id,'',{date:d,noPerson:true});});}
   function adhocView(){const m=S.adMonth||today().slice(0,7),mm=m.slice(5,7)+'/'+m.slice(0,4),prevM=addDays(m+'-01',-1).slice(0,7),nextM=addDays(m+'-28',5).slice(0,7);
     const all=S.tasks.filter(t=>isAdhoc(t)&&personPass(t.nguoiPhuTrachId)&&(!S.filterProject||t.duAnId===S.filterProject));
     const inM=t=>String(t.ngayGiao||t.createdAt||'').slice(0,7)===m,list=all.filter(inM).sort((a,b)=>String(b.ngayGiao||b.createdAt).localeCompare(String(a.ngayGiao||a.createdAt)));
