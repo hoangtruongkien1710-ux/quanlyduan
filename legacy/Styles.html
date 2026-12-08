@@ -937,4 +937,15 @@ th.thf-on{color:#235bd0}
 .daily-pick label{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px solid #f1f4f9;font-weight:500}
 .daily-pick small{color:#7b8aa3}
 .reminder-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.rem-x{border:0;background:none;font-size:18px;cursor:pointer;color:#7b8aa3}
+/* 2026-12-08 — popup chọn việc dự kiến: to hơn + bộ lọc */
+.modal.modal-wide{width:min(1100px,92vw);max-width:92vw;height:85vh;max-height:85vh;display:flex;flex-direction:column}
+.modal.modal-wide .dp-list{max-height:none;flex:1}
+@media(max-width:760px){.modal.modal-wide{width:100vw;max-width:100vw;height:94vh;max-height:94vh;border-radius:14px 14px 0 0}}
+.dp-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;position:sticky;top:0;background:#fff;z-index:2;padding:4px 0 8px;border-bottom:1px solid #eef1f6}
+.dp-tools .search{flex:1 1 240px;min-width:180px}.dp-only{display:flex;gap:6px;align-items:center;font-weight:600;white-space:nowrap}
+.dp-count{margin-left:auto;color:#475569;font-size:12px;font-weight:600}
+.dp-list{max-height:58vh;overflow:auto;padding-right:4px}
+.daily-pick[hidden],.daily-pick label[hidden]{display:none}
+.dp-dl.dp-late{color:#c62828;font-weight:700}.dp-dl.dp-today{color:#b45309;font-weight:700}
+@media(max-width:760px){.dp-tools{display:grid;grid-template-columns:1fr 1fr}.dp-tools .search{grid-column:1/-1}.dp-count{grid-column:1/-1;margin:0}.dp-list{max-height:55vh}}
 </style>
