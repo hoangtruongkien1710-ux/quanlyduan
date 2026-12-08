@@ -648,7 +648,7 @@ function settings_() {
   // BUILD 7.2: luôn có trạng thái "Chưa bắt đầu" ở đầu danh sách.
   if(Array.isArray(statuses)&&statuses.indexOf('Chưa bắt đầu')<0)statuses=['Chưa bắt đầu'].concat(statuses);
   return {statuses,dayReportStatuses:CFG.DEFAULT_STATUSES,priorities:CFG.PRIORITIES,blockerCategories:CFG.BLOCKER_CATEGORIES,productTypes:productTypes_(rows),productStatuses:CFG.PRODUCT_STATUSES,
-    workdayHours:8, timeApprovalRequired:false, lunch:lunch_(rows), workDays:workDays_(rows), readyPct:readyPct_(rows)};
+    workdayHours:8, timeApprovalRequired:false, lunch:lunch_(rows), workDays:workDays_(rows), readyPct:readyPct_(rows), crmLinks:crmLinks_(rows)};
 }
 /** Giờ nghỉ trưa {start,end} dạng "HH:mm": APP_CAU_HINH "lunchBreak" nếu hợp lệ, ngược lại CFG. */
 function lunch_(rows) {
@@ -1835,6 +1835,20 @@ function applyProposal_(e,p,ov) {
  * 1) sao lưu APP_LICH_GIO; 2) tạo APP_GIO_LAM_NGAY = cộng giờ THỰC TẾ theo (nhân viên, ngày, công việc), nối nội dung; 3) thêm cột mới; 4) vướng mắc gắn phiên giờ → gắn công việc + ngày. */
 /** BUILD 7.2 — Ngưỡng % hoàn thành để coi là "sẵn sàng nhận việc mới" (chỉ để nhắc, KHÔNG chặn giao việc). Mặc định 80. */
 function readyPct_(rows){const r=(rows||list_('config')).find(x=>x.key==='readyPct');const n=r?parseInt(r.value,10):NaN;return n>=1&&n<=100?n:80;}
+/** 2026-12-08 — CRM khách hàng: danh sách link (mọi người xem; chỉ quản lý thêm / sửa / xoá). Chỉ nhận link http(s). */
+function crmLinks_(rows){const r=(rows||list_('config')).find(x=>x.key==='crmLinks');try{const a=r?JSON.parse(r.value):[];return Array.isArray(a)?a:[];}catch(_e){return [];}}
+function crmClean_(list){
+  if(!Array.isArray(list))throw new Error('Dữ liệu CRM không hợp lệ.');if(list.length>500)throw new Error('Tối đa 500 dòng CRM.');
+  return list.map((x,i)=>{x=x||{};const ten=trimmed_(x.ten,200),link=String(x.link||'').trim().slice(0,2000);
+    if(!ten)throw new Error('Dòng '+(i+1)+': nhập tên CRM.');
+    if(!/^https?:\/\/[^\s<>"']+$/i.test(link))throw new Error('Dòng '+(i+1)+' ('+ten+'): link phải bắt đầu bằng https:// hoặc http://');
+    const n=parseInt(x.thuTu,10);
+    return {id:/^[a-z0-9-]{6,40}$/i.test(String(x.id||''))?String(x.id):uuid_(),ten,nhom:trimmed_(x.nhom,100),link,ghiChu:trimmed_(x.ghiChu,500),thuTu:Number.isFinite(n)?n:i+1};});
+}
+function apiSaveCrmLinks(token,list){
+  const e=session_(token);mustManage_(e);const clean=crmClean_(list);
+  return guarded_(()=>{setConfig_('crmLinks',JSON.stringify(clean));audit_(e.name,'Sửa','CRM khách hàng','crmLinks',{soDong:clean.length});return clean;});
+}
 function apiSaveReadyPct(token,v){
   const e=session_(token);mustManage_(e);const n=Number(v);
   if(!Number.isInteger(n)||n<1||n>100)throw new Error('Ngưỡng phải là số nguyên từ 1 đến 100.');

@@ -248,3 +248,4 @@ Cần anh/chị chốt:
 - 2026-12-08: Viec hang ngay: an nhan '⚡ Bo sung' o cot Cong viec.
 - 2026-12-08: Cong viec: dua loc Du an, Hang muc, Dau viec, Phong ban -> Nhan vien tro lai khu Bo loc phia tren (theo yeu cau); tieu de cot van loc Uu tien, Trang thai, Ket qua thoi han, Cho/vuong.
 - 2026-12-08: Tong quan: bo 'Hom nay ai dang lam gi?' va 'Loi nhac van hanh'; gop danh sach Du an (the, tim kiem, loc, sap xep, Nhap Excel, Them du an, Xuat Excel) vao duoi cac o so lieu; bo nut menu Du an; o KPI Du an cuon toi danh sach.
+- 2026-12-08: Menu moi 'CRM khach hang': bang STT/Ten CRM/Nhom/Link (mo tab moi, noopener)/Ghi chu; tim kiem + loc nhom; quan ly Them/Sua/Xoa, Nhap Excel (cot Ten CRM, Nhom, Link, Ghi chu), Xuat Excel. Luu o APP_CAU_HINH key crmLinks (JSON) — khong migration. Server chi nhan link http(s). Test tests/e2e-crm.mjs 7/7.
