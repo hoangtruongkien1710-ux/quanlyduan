@@ -243,3 +243,4 @@ Cần anh/chị chốt:
 - 2026-12-08: Popup Chon viec du kien: rong ~92% (toi da 1100px) cao 85vh, dien thoai gan toan man; bo loc tim kiem, du an, hang muc, trang thai, han (qua han/hom nay/7 ngay/sau/khong han), chi viec da chon; Chon tat ca / Bo chon dang hien; dem so viec; giu lua chon khi doi loc; han qua han do, hom nay cam.
 - 2026-12-08: Nut '＋ Ket qua viec ngoai ke hoach' de mau chinh de luon hien (truoc bi gom vao '⋯ Thao tac').
 - 2026-12-08: Doi nut thanh '＋ Viec bo sung'; nguoi thuc hien mac dinh la tai khoan dang nhap (nhan vien: khoa, chi hien ten; quan ly: chon duoc, mac dinh chinh minh). Server van chan nhan vien tao cho nguoi khac.
+- 2026-12-08: Bo canh bao 'con N viec duoi X% — van co the giao them' khi giao viec (assignWarn tat) va cot 'San sang nhan viec moi / Con N viec duoi X%' o bang Kha nang nhan viec moi (Ke hoach du an). Giu: so lieu Duoi/Tu X% trong bang do, nguong o Thiet lap, nhac qua han / chua chon viec hom nay.
