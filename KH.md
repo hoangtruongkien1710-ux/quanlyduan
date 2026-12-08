@@ -177,7 +177,7 @@ Cần anh/chị chốt:
 - Link có hạn dùng không (vd 6 tháng) hay dùng mãi đến khi tắt?
 - VPS đã có tên miền + HTTPS chưa (để gửi link cho khách)?
 
-## 9d. Kế hoạch: Việc hằng ngày thay cho Giờ làm (CHỜ DUYỆT, 08/12/2026)
+## 9d. Việc hằng ngày thay cho Giờ làm (ĐANG LÀM 08/12/2026 — giai đoạn 1 xong)
 Mục tiêu: nhập 1 lần dùng cho cả báo cáo dự án lẫn báo cáo hằng ngày. Bỏ hẳn việc ghi giờ.
 
 1. Menu "Việc bổ sung" đổi thành **"Việc hằng ngày"** (thay cho "📅 Việc hôm nay" trong Công việc). Một trang theo ngày, gồm:
@@ -239,3 +239,4 @@ Cần anh/chị chốt:
 - 2026-12-07: Sua su co VPS crash-loop EADDRINUSE (350k restart): them ecosystem.config.js (pm2 chay thang node next, min_uptime/max_restarts/exp_backoff); capnhat.sh buoc 6 xoa dang ky cu, chi tat tien trinh giu cong 3200 neu cung user + cwd la thu muc app, roi pm2 start ecosystem; buoc 7 kiem tra 20s (online, restart khong tang, HTTP<500). Huong dan su co + kinh nghiem.
 - 2026-12-07: Da sua tren VPS (qua SSH hoalan-vps, user kiensmee): pm2 stop+flush, capnhat.sh -> pm2 chay bang ecosystem.config.js, tat tien trinh mo coi 2226273 (cwd dung thu muc app), quanlyduan online, restart 0 sau 2 phut, 1 tien trinh giu cong 3200, HTTP 200, log 4K. capnhat.sh: tu chay lai ban moi neu chinh no vua duoc cap nhat (lan dau chay ban cu da restart kieu cu).
 - 2026-12-08: Lap ke hoach Viec hang ngay thay cho Gio lam (KH.md 9d) — cho duyet.
+- 2026-12-08: Giai doan 1 Viec hang ngay: menu Viec bo sung -> Viec hang ngay (du kien buoi sang tich chon + ket qua trong ngay + ket qua viec ngoai ke hoach tao viec Bo sung va dung form ket qua chung; Xem truoc chup man hinh). Form ket qua: o Dua vao Viec hang ngay (mac dinh bat); dong ket qua co nut -> Viec hang ngay. Bo nut Ghi gio lam / Ghi truc tiep vao du an, nut ghi gio tren dong, tab Gio lam; chip Viec hom nay -> Viec hang ngay; nhac sang: chua chon viec du kien. Server: apiPlanToday, apiResultToDaily (bang days, soGio 0, id plan-/res-), apiCreateAdhoc chan du an chua duoc giao. Khong migration. Tag hoan tac: truoc-bo-gio-lam. Test: tests/e2e-daily.mjs 15/15, phase2 31/31, rest 35/35.

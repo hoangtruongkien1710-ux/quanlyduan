@@ -1636,6 +1636,40 @@ function apiDeleteDay(token,id) {
 }
 /** BUILD 7.2 — Dọn giờ ghi sai người (người ghi ≠ người thực hiện công việc). Dòng [MOCK…]: sao lưu rồi xoá; dòng thật: chỉ liệt kê. */
 /** BUILD 7.2 — Đặt "Chưa bắt đầu" cho việc đang "Đang thực hiện" mà chưa có giờ làm nào (không đụng việc Hoàn thành / chờ duyệt). Có sao lưu tab công việc. */
+/** 2026-12-08 — Việc hằng ngày (không ghi giờ). Dùng lại bảng days với soGio "0":
+ *  - "plan-<người>-<ngày>-<việc>": việc nhân viên tích chọn dự kiến làm trong ngày;
+ *  - "res-<mã kết quả>": kết quả công việc được đưa vào việc hằng ngày (ngày = ngày thực hiện của kết quả). */
+function apiPlanToday(token,input){
+  const e=session_(token);input=input||{};
+  return guardedP_(()=>{
+    const day=parseDate_(input.ngay)||now_().slice(0,10);
+    const ek=e.manager?String(input.employeeKey||e.key):e.key;
+    const ids=[...new Set((Array.isArray(input.ids)?input.ids:[]).map(String))].slice(0,80),keep=new Set(ids),ts=now_();
+    const tasks=ids.map(id=>{const t=find_('tasks',id);if(!t)throw new Error('Công việc không tồn tại.');
+      if(!e.manager&&!worksOn_(t,ek))throw new Error('Bạn chỉ chọn việc mình thực hiện: '+t.tenCongViec);return t;});
+    let removed=0,added=0;
+    list_('days').filter(x=>x.employeeKey===ek&&x.ngay===day&&String(x.id).indexOf('plan-')===0&&!keep.has(x.congViecId)).sort((a,b)=>b._row-a._row).forEach(x=>{remove_('days',x);removed++;});
+    tasks.forEach(t=>{const id='plan-'+ek+'-'+day+'-'+t.id;if(find_('days',id))return;
+      append_('days',{id,ngay:day,employeeKey:ek,congViecId:t.id,soGio:'0',noiDung:'',ghiChu:'',createdAt:ts,updatedAt:ts,createdBy:e.key,updatedBy:e.key,duAnId:t.duAnId||'',tenViecTrucTiep:'',tienDoNgay:'',trangThaiNgay:''});
+      startTaskFromWorkLog_(e,t,day,ts);added++;});
+    if(added||removed)audit_(e.name,'Cập nhật','Việc dự kiến hôm nay',ek+' '+day,{them:added,bo:removed});
+    return {added,removed};
+  });
+}
+function apiResultToDaily(token,productId,on){
+  const e=session_(token);
+  return guardedP_(()=>{
+    const p=find_('products',productId);if(!p)throw new Error('Không tìm thấy kết quả công việc.');
+    if(!e.manager&&p.employeeKey!==e.key)throw new Error('Bạn chỉ đưa kết quả của mình vào việc hằng ngày.');
+    const id='res-'+p.id,old=find_('days',id);
+    if(on===false){if(old)remove_('days',old);return {on:false};}
+    if(old)return {on:true};
+    const ts=now_(),t=find_('tasks',p.congViecId),day=String(p.ngay||'').slice(0,10)||ts.slice(0,10);
+    append_('days',{id,ngay:day,employeeKey:p.employeeKey||e.key,congViecId:p.congViecId||'',soGio:'0',noiDung:'',ghiChu:'',createdAt:ts,updatedAt:ts,createdBy:e.key,updatedBy:e.key,duAnId:(t&&t.duAnId)||p.duAnId||'',tenViecTrucTiep:'',tienDoNgay:'',trangThaiNgay:''});
+    if(t)startTaskFromWorkLog_(e,t,day,ts);
+    return {on:true};
+  });
+}
 /** BUILD 7.2 — Tạo việc bổ sung: nhân viên tự tạo (giao cho chính mình), quản lý tạo cho bất kỳ ai. Không cần duyệt. */
 /** BUILD 7.2 — Lưu báo cáo Account / Sale (chỉ dòng của chính mình). */
 function apiSaveKd(token,kind,input) {
@@ -1722,6 +1756,8 @@ function apiCreateAdhoc(token,input) {
   const e=session_(token);input=input||{};
   return guardedP_(()=>{
     const pj=find_('projects',input.duAnId);if(!pj)throw new Error('Chọn dự án.');
+    // 2026-12-08: nhân viên chỉ thêm việc vào dự án mình đã được giao việc.
+    if(!e.manager&&!list_('tasks').some(t=>t.duAnId===pj.id&&worksOn_(t,e.key)))throw new Error('Bạn chưa được giao việc trong dự án này.');
     const who=e.manager?(employees_(false).find(x=>x.key===String(input.nguoiPhuTrachId||e.key))||e):e;
     return createAdhocTask_(e,{...input,hasWorkLog:false},pj,who);
   });
