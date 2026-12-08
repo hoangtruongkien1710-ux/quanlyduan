@@ -247,3 +247,4 @@ Cần anh/chị chốt:
 - 2026-12-08: Viec bo sung: bo han o Nguoi thuc hien (ca popup tao viec va form ket qua mo tiep); luon la tai khoan dang nhap.
 - 2026-12-08: Viec hang ngay: an nhan '⚡ Bo sung' o cot Cong viec.
 - 2026-12-08: Cong viec: dua loc Du an, Hang muc, Dau viec, Phong ban -> Nhan vien tro lai khu Bo loc phia tren (theo yeu cau); tieu de cot van loc Uu tien, Trang thai, Ket qua thoi han, Cho/vuong.
+- 2026-12-08: Tong quan: bo 'Hom nay ai dang lam gi?' va 'Loi nhac van hanh'; gop danh sach Du an (the, tim kiem, loc, sap xep, Nhap Excel, Them du an, Xuat Excel) vao duoi cac o so lieu; bo nut menu Du an; o KPI Du an cuon toi danh sach.
