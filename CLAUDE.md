@@ -48,7 +48,7 @@
 - Chỉ nhập Excel (có "Tải file mẫu Excel"); không nhập từ Google Sheet / Drive.
 - Telegram để sau (chưa cấu hình mã bot).
 - Tên gọi giao diện: "Đầu việc", "Việc bổ sung", menu "Báo cáo Account" (không phải "BC Account & Sale"); bộ lọc Phòng ban → Nhân viên.
-- Phân quyền: nhân viên chỉ thấy việc mình là **người phụ trách hoặc người cùng làm** (cột nguoiLamCung, worksOn_ ở server / worksOn ở client); chỉ Account / Trợ lý GĐ / Giám đốc được tạo dự án mới; Báo cáo Giám đốc: nhập = Tổng GĐ / GĐ / Trợ lý GĐ, đánh giá = Tổng GĐ / GĐ.
+- Phân quyền: nhân viên chỉ thấy việc mình là **một trong các người phụ trách** (nhiều người ngang nhau: người đầu lưu ở nguoiPhuTrachId, còn lại ở nguoiLamCung; worksOn_ ở server / worksOn ở client); chỉ Account / Trợ lý GĐ / Giám đốc được tạo dự án mới; Báo cáo Giám đốc: nhập = Tổng GĐ / GĐ / Trợ lý GĐ, đánh giá = Tổng GĐ / GĐ.
 
 ## Bảo mật
 - Không in / commit: `.env`, khoá Google (`google-key.json`, `google-service-account.json`), SYNC_KEY / HASH_KEY, mã đăng nhập, cột lương / Password / số điện thoại của Sheet nhân sự.
