@@ -51,7 +51,8 @@ await t('Người khác đưa kết quả của nhân viên → bị chặn', ()
 await t('Bỏ khỏi Việc hằng ngày', async () => { await rpc('apiResultToDaily', nv, pid, false); const d = await days(nv); if (d.some(x => x.id === 'res-' + pid)) throw new Error('còn'); });
 
 // (3) Việc bổ sung: tạo việc Bổ sung trong dự án đã được giao + kết quả dùng form chung (tính sản phẩm như thường)
-await t('Nhân viên thêm việc vào dự án chưa được giao → bị chặn', () => rpc('apiCreateAdhoc', nv, { duAnId: pj2.id, tenCongViec: 'X', ngayGiao: today, deadline: today }), /chưa được giao/);
+await t('Nhân viên thêm việc bổ sung vào dự án chưa được giao (được phép, người thực hiện ép là chính mình)', async () => { const x = await rpc('apiCreateAdhoc', nv, { duAnId: pj2.id, tenCongViec: 'X ' + RUN, ngayGiao: today, deadline: today, nguoiPhuTrachId: S.nv2.me.key }); if (x.nguoiPhuTrachId !== nvKey || x.loaiViec !== 'Bổ sung') throw new Error(JSON.stringify({ n: x.nguoiPhuTrachId, l: x.loaiViec })); });
+await t('Nhân viên vẫn không thấy việc của người khác', async () => { const b = await rpc('apiBootstrap', nv, true, []); if ((b.tasks || []).some(x => x.id === task2.id)) throw new Error('thấy việc người khác'); });
 const ad = await t('Nhân viên thêm việc Bổ sung vào dự án đã được giao', () => rpc('apiCreateAdhoc', nv, { duAnId: pj.id, tenCongViec: 'Việc bổ sung ' + RUN, ngayGiao: today, deadline: today }));
 const s2 = await t('Ghi kết quả cho việc Bổ sung (2 link, số lượng 3)', () => rpc('apiSaveProducts', nv, [{ tenSanPham: 'Ảnh thêm', loaiSanPham: type, soLuong: '3', links: 'https://example.com/a\nhttps://example.com/b', tienDo: '100', congViecId: ad.id }], null, '100', today, crypto.randomBytes(16).toString('hex')));
 await t('Kết quả việc Bổ sung vào Việc hằng ngày', () => rpc('apiResultToDaily', nv, s2[0].id, true));

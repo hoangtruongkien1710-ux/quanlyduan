@@ -1756,8 +1756,7 @@ function apiCreateAdhoc(token,input) {
   const e=session_(token);input=input||{};
   return guardedP_(()=>{
     const pj=find_('projects',input.duAnId);if(!pj)throw new Error('Chọn dự án.');
-    // 2026-12-08: nhân viên chỉ thêm việc vào dự án mình đã được giao việc.
-    if(!e.manager&&!list_('tasks').some(t=>t.duAnId===pj.id&&worksOn_(t,e.key)))throw new Error('Bạn chưa được giao việc trong dự án này.');
+    // 2026-12-09: mọi thành viên được thêm việc bổ sung vào BẤT KỲ dự án nào; nhân viên chỉ tạo cho chính mình (who=e bên dưới).
     const who=e.manager?(employees_(false).find(x=>x.key===String(input.nguoiPhuTrachId||e.key))||e):e;
     return createAdhocTask_(e,{...input,hasWorkLog:false},pj,who);
   });
