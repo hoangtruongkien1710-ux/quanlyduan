@@ -52,7 +52,9 @@ const CFG = Object.freeze({
       'thoiGianHoanThanh',
       // BUILD 6.5: việc bổ sung (ngoài kế hoạch / hợp đồng). Trống = "Kế hoạch".
       'loaiViec','ngayGiao',
-      'chuKy','chiTieu','donViChiTieu','loaiChiTieu','hanTrongKy'],
+      'chuKy','chiTieu','donViChiTieu','loaiChiTieu','hanTrongKy',
+      // 2026-12-09: người cùng làm (mã nhân viên, cách nhau dấu phẩy) — thấy việc, ghi kết quả, chọn việc dự kiến như người phụ trách.
+      'nguoiLamCung'],
     time: ['id','taskId','employeeKey','loai','batDau','ketThuc','soGio','ghiChu','duyet',
       'createdAt','updatedAt','createdBy','updatedBy',
       // BUILD 5.0: phiên giờ có thể gắn với một việc con.

@@ -39,7 +39,7 @@ await t('Nhân viên tích chọn việc dự kiến hôm nay', () => rpc('apiPl
 await t('Có dòng dự kiến (không giờ)', async () => { const d = await days(nv); const r = d.find(x => x.id === 'plan-' + nvKey + '-' + today + '-' + task.id); if (!r || r.soGio !== '0') throw new Error('không thấy'); });
 await t('Việc tự chuyển Đang thực hiện khi được chọn', async () => { const b = await rpc('apiBootstrap', nv, true, []); const x = (b.tasks || []).find(z => z.id === task.id); if (x?.trangThai !== 'Đang thực hiện') throw new Error(x?.trangThai); });
 await t('Nhân viên chọn việc của người khác → bị chặn', () => rpc('apiPlanToday', nv, { ngay: today, ids: [task2.id] }), /chỉ chọn việc/);
-await t('Chọn lại danh sách rỗng → bỏ dự kiến', async () => { await rpc('apiPlanToday', nv, { ngay: today, ids: [] }); const d = await days(nv); if (d.some(x => String(x.id).startsWith('plan-'))) throw new Error('còn'); });
+await t('Chọn lại danh sách rỗng → bỏ dự kiến', async () => { await rpc('apiPlanToday', nv, { ngay: today, ids: [] }); const d = await days(nv); if (d.some(x => String(x.id).startsWith('plan-') && x.employeeKey === nvKey && x.ngay === today)) throw new Error('còn'); });
 
 // (2) Kết quả → Việc hằng ngày
 const boot = await rpc('apiBootstrap', gd, true, []); const type = (boot.settings.productTypes || ['Ảnh'])[0];

@@ -89,6 +89,7 @@ model T_tasks {
   donViChiTieu String @default("")
   loaiChiTieu String @default("")
   hanTrongKy String @default("")
+  nguoiLamCung String @default("")
   @@index([pos])
   @@map("app_cong_viec")
 }

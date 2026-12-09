@@ -638,7 +638,7 @@ function session_(token) {
   return current;
 }
 function mustManage_(emp){if(!emp.manager)throw new Error('Bạn không có quyền quản trị nội dung này.');}
-function assigned_(task,emp){return task.nguoiPhuTrachId===emp.key;}
+function assigned_(task,emp){return worksOn_(task,emp.key);}
 function mustEdit_(task,emp){if(!emp.manager&&!assigned_(task,emp))throw new Error('Chỉ người thực hiện được cập nhật công việc này.');}
 function settings_() {
   const rows=list_('config');
@@ -746,7 +746,7 @@ function apiLogout(token){ if(token)CacheService.getScriptCache().remove('s_'+di
 /** BUILD 7.2 — người làm cùng của công việc (mã nhân viên). */
 function coworkers_(t){return String(t&&t.nguoiLamCung||'').split(',').map(s=>s.trim()).filter(Boolean);}
 /** Người thực hiện chính HOẶC người làm cùng. */
-function worksOn_(t,key){return !!t&&t.nguoiPhuTrachId===key;} // BUILD 7.2: bỏ "người làm cùng" — chỉ người thực hiện
+function worksOn_(t,key){return !!t&&!!key&&(t.nguoiPhuTrachId===key||coworkers_(t).indexOf(key)>=0);} // 2026-12-09: người phụ trách + người cùng làm
 function mustWork_(t,emp){if(!emp.manager&&!worksOn_(t,emp.key))throw new Error('Bạn chỉ thao tác trên công việc mình thực hiện hoặc làm cùng.');}
 function ownTaskIds_(me){return new Set(list_('tasks').filter(t=>worksOn_(t,me.key)).map(t=>t.id));}
 function canSeeTask_(me,taskId){if(me.manager)return true;const t=find_('tasks',taskId);return worksOn_(t,me.key);}
@@ -783,7 +783,7 @@ function bootstrapData_(me,retireColumns,sections,people=employees_(true)){PERF_
   if(me.manager&&retireColumns===true)retireHiddenColumns_();
   // BUILD 7.2: giờ của một công việc = chỉ giờ của người thực hiện (dòng ghi sai người bị ẩn; dọn bằng nút trong Thiết lập).
   const tasksAll=list_('tasks'),asg={};tasksAll.forEach(t=>{asg[t.id]=t.nguoiPhuTrachId;});
-  const daysAll=list_('days').filter(x=>x.tenViecTrucTiep||!asg[x.congViecId]||asg[x.congViecId]===x.employeeKey);
+  const tById={};tasksAll.forEach(t=>{tById[t.id]=t;});const daysAll=list_('days').filter(x=>x.tenViecTrucTiep||!asg[x.congViecId]||worksOn_(tById[x.congViecId],x.employeeKey));
   const tids=new Set(tasksAll.filter(t=>!own||worksOn_(t,me.key)).map(t=>t.id));
   const tasks=tasksAll.filter(t=>tids.has(t.id)),pids=new Set(tasks.map(t=>t.duAnId));
   // Giờ cũ của nhân viên trên việc không được giao: chỉ gửi tên việc để hiện (chỉ xem) ở Giờ làm hằng ngày.
@@ -884,8 +884,9 @@ function apiReassignTasks(token,input) {
   return guardedP_(()=>{const act=employees_(false),to=act.find(x=>x.key===toKey);if(!to)throw new Error('Chọn người nhận việc đang hoạt động.');
     if(act.some(x=>x.key===fromKey))throw new Error('Chỉ chuyển việc của người đã nghỉ việc.');const from=employees_(true).find(x=>x.key===fromKey);
     const want={};ids.forEach(id=>{want[id]=1;});let n=0;
-    list_('tasks').filter(t=>want[t.id]&&t.nguoiPhuTrachId===fromKey&&['Hoàn thành','Hủy'].indexOf(t.trangThai)<0).forEach(t=>{
-      const nt=Object.assign(strip_(t),{nguoiPhuTrachId:to.key,nguoiPhuTrach:to.name,updatedAt:now_()});update_('tasks',t,nt);n++;
+    list_('tasks').filter(t=>want[t.id]&&(t.nguoiPhuTrachId===fromKey||coworkers_(t).indexOf(fromKey)>=0)&&['Hoàn thành','Hủy'].indexOf(t.trangThai)<0).forEach(t=>{
+      const main=t.nguoiPhuTrachId===fromKey,cw=coworkers_(t).filter(k=>k!==fromKey&&k!==to.key);if(!main&&t.nguoiPhuTrachId!==to.key)cw.push(to.key);
+      const nt=Object.assign(strip_(t),main?{nguoiPhuTrachId:to.key,nguoiPhuTrach:to.name}:{},{nguoiLamCung:cw.join(','),updatedAt:now_()});update_('tasks',t,nt);n++;
       audit_(e.name,'Chuyển việc','Công việc',t.id,{tu:from?from.name:fromKey,sang:to.name,tenCongViec:t.tenCongViec});});
     if(!n)throw new Error('Không có công việc nào phù hợp để chuyển (có thể đã được chuyển hoặc đã hoàn thành).');
     return {moved:n,to:to.name};});
@@ -1934,7 +1935,7 @@ function apiSaveSubTask(token,input) {
     const old=input.id?find_('subtasks',input.id):null;
     if(input.id&&!old)throw new Error('Không tìm thấy đầu việc.');
     const task=find_('tasks',old?old.congViecId:input.congViecId);if(!task)throw new Error('Không tìm thấy công việc cha.');
-    const owner=emp.manager||task.nguoiPhuTrachId===emp.key;
+    const owner=emp.manager||worksOn_(task,emp.key);
     if(!owner)throw new Error('Chỉ người phụ trách công việc hoặc quản trị được cập nhật đầu việc.');
     const s=old?strip_(old):{id:uuid_(),congViecId:task.id,nguoiTao:emp.name,thoiGianTao:now_()};
     if(owner){
@@ -1984,7 +1985,7 @@ function apiDeleteSubTask(token,id) {
   return guardedP_(()=>{
     const s=find_('subtasks',id);if(!s)throw new Error('Không tìm thấy đầu việc.');
     const task=find_('tasks',s.congViecId);
-    if(!emp.manager&&!(task&&task.nguoiPhuTrachId===emp.key))throw new Error('Chỉ người phụ trách công việc hoặc quản trị được xóa đầu việc.');
+    if(!emp.manager&&!(task&&worksOn_(task,emp.key)))throw new Error('Chỉ người phụ trách công việc hoặc quản trị được xóa đầu việc.');
     // Giữ phiên giờ / vướng mắc đã ghi, chỉ bỏ liên kết tới đầu việc.
     list_('time').filter(x=>x.viecConId===id).forEach(x=>{x.viecConId='';update_('time',x,x);});
     list_('blockers').filter(x=>x.viecConId===id).forEach(x=>{x.viecConId='';update_('blockers',x,x);});
@@ -2240,7 +2241,7 @@ function apiSaveProposal(token,input) {
   const e=session_(token);input=input||{};
   return guardedP_(()=>{
     const t=find_('tasks',input.congViecId);if(!t)throw new Error('Không tìm thấy công việc.');
-    if(!e.manager&&t.nguoiPhuTrachId!==e.key)throw new Error('Bạn chỉ đề xuất sửa công việc được giao cho mình.');
+    if(!e.manager&&!worksOn_(t,e.key))throw new Error('Bạn chỉ đề xuất sửa công việc được giao cho mình.');
     const a=parseDate_(input.batDauMoi),b=parseDate_(input.hanMoi),why=trimmed_(input.lyDo,2000);
     if(!a||!b)throw new Error('Chọn ngày bắt đầu và deadline đề xuất.');if(a>b)throw new Error('Deadline đề xuất phải sau ngày bắt đầu.');if(!why)throw new Error('Nhập lý do đề xuất.');
     if(a===t.ngayBatDau&&b===t.deadline)throw new Error('Đề xuất chưa thay đổi gì so với kế hoạch hiện tại.');
