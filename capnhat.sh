@@ -66,10 +66,10 @@ step "3/7 Thư viện"
 if echo "$CHANGED" | grep -qE '^package(-lock)?\.json$'; then run "npm install"; else echo "   Thư viện không đổi — bỏ qua."; fi
 
 step "4/7 Cấu trúc database"
-if echo "$CHANGED" | grep -q '^prisma/migrations/'; then
-  echo "   Có migration mới — chỉ THÊM bảng/cột, không xoá dữ liệu."
-  run "npx prisma migrate deploy"
-else echo "   Không có migration mới — bỏ qua."; fi
+# Luôn chạy (an toàn: không có gì mới thì bỏ qua) — kể cả khi ai đó đã git pull tay trước khi chạy script.
+echo "   Áp dụng migration nếu có (chỉ THÊM bảng/cột, không xoá dữ liệu)."
+run "npx prisma migrate deploy"
+run "npx prisma generate >/dev/null"
 
 step "5/7 Build"
 run "npm run build" || die "Build lỗi — app cũ VẪN ĐANG CHẠY. Quay lại bản trước: git checkout $OLD"
