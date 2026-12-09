@@ -58,6 +58,12 @@ const s2 = await t('Ghi kết quả cho việc Bổ sung (2 link, số lượng 
 await t('Kết quả việc Bổ sung vào Việc hằng ngày', () => rpc('apiResultToDaily', nv, s2[0].id, true));
 await t('Kết quả việc Bổ sung nằm trong Kết quả công việc của dự án (số lượng 3, loại Bổ sung)', async () => { const b = await rpc('apiBootstrap', gd, true, []); const p = (b.products || []).find(x => x.id === s2[0].id); const tk = (b.tasks || []).find(x => x.id === ad.id); if (!p || p.soLuong !== '3' || p.duAnId !== pj.id && tk?.duAnId !== pj.id || tk?.loaiViec !== 'Bổ sung') throw new Error(JSON.stringify({ p: p?.soLuong, loai: tk?.loaiViec })); });
 
+// Nhân viên chưa được giao việc nào vẫn tạo được việc bổ sung và thấy nó
+const c4 = mk(); await prisma.staff.create({ data: { hoTen: 'Nhân viên Mới', chucVu: 'Content', phongBan: 'Digital', maNV: 'TNEW', tinhTrang: 'Đang làm', codeHash: hash(c4), nguon: 'test', pos: 40 } });
+const nw = (await rpc('apiLogin', c4, true, true, [])); 
+await t('Nhân viên chưa có việc: thấy đủ danh sách dự án để chọn', async () => { const b = await rpc('apiBootstrap', nw.token, true, []); if ((b.tasks || []).length) throw new Error('có việc'); if (!(b.projectNames || []).some(p => p.id === pj2.id)) throw new Error('không thấy dự án'); });
+const adNew = await t('Nhân viên chưa có việc tạo được việc bổ sung', () => rpc('apiCreateAdhoc', nw.token, { duAnId: pj2.id, tenCongViec: 'Việc đầu tiên ' + RUN, ngayGiao: today, deadline: today }));
+await t('…và thấy việc đó trong danh sách của mình', async () => { const b = await rpc('apiBootstrap', nw.token, true, []); if (!(b.tasks || []).some(x => x.id === adNew.id)) throw new Error('không thấy'); });
 console.log(out.join('\n'));
 console.log(`\nKết quả: ${pass} đạt, ${fail} lỗi`);
 await prisma.staff.deleteMany({ where: { nguon: 'test' } });

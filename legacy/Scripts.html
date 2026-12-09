@@ -2017,7 +2017,7 @@ try {
     $('dailyDept')?.addEventListener('change',e=>{S.dailyDept=e.target.value;const f=(S.staffAll||S.employees).find(x=>x.active!==false&&(!S.dailyDept||x.department===S.dailyDept));S.dailyEmp=f?f.key:S.me.key;render();});
     $('dailyEmp')?.addEventListener('change',e=>{S.dailyEmp=e.target.value;render();});}
   function dailyPlanForm(){const d=dailyDay(),k=dailyKey(),cur=new Set(dailyRows().plan.map(x=>x.taskId||x.congViecId)),l=dailyTasksOf(k);
-    if(!l.length)return notify('Chưa có công việc đang mở được giao cho người này.',true);
+    if(!l.length)return notify('Chưa có công việc nào được giao. Bấm "＋ Việc bổ sung" để tự thêm việc vào dự án rồi ghi kết quả.',true);
     const pn=t=>t.tenDuAn||getProject(t.duAnId)?.tenDuAn||'Chưa có dự án',g=new Map();l.forEach(t=>{const n=pn(t);if(!g.has(n))g.set(n,[]);g.get(n).push(t);});
     const projs=[...g.keys()].sort((a,b)=>a.localeCompare(b,'vi')),cats=[...new Set(l.map(t=>t.hangMuc||'').filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
     const dlOf=t=>{const x=taskDue(t)||t.deadline||'';return !x?'none':x<d?'late':x===d?'today':x<=addDays(d,6)?'week':'later';};
