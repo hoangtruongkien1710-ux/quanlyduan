@@ -267,3 +267,4 @@ Cần anh/chị chốt:
 - 2026-12-10: Form Viec bo sung: chon du an xong hien cac viec bo sung da co cua minh (ca viec da Hoan thanh, trang thai + %) de bam ghi tiep ket qua; viec Chua bat dau ghi tien do >0 tu Dang thuc hien. Test 115/115.
 - 2026-12-10: Nut '＋ Viec bo sung' doi thanh '＋ Viec hang ngay'; form co 2 tab Cong viec cu (viec cua minh trong du an, bam de ghi tiep) / Cong viec moi (tao viec Bo sung). Mac dinh tab cu neu du an co viec. Test 115/115.
 - 2026-12-10: Nut chinh doi thanh '＋ Ghi ket qua hom nay'; '＋ Chon viec du kien' chuyen vao '⋯ Thao tac' (khong bat buoc). Test 115/115.
+- 2026-12-10: Dua nut '＋ Chon viec du kien' ve lai dau trang (theo y user), giu ten '＋ Ghi ket qua hom nay'.
