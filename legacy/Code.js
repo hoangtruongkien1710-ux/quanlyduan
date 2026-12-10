@@ -2209,7 +2209,7 @@ function apiSaveProducts(token, rows, vuongMac, taskPct, performedOn, reportKey)
       });
     }
     if(syncPct!==null&&(syncPct!==String(task.tienDo)||(syncPct==='100')!==(task.trangThai==='Hoàn thành'))){const done=syncPct==='100'&&task.trangThai!=='Hoàn thành',reopen=syncPct!=='100'&&task.trangThai==='Hoàn thành';
-      update_('tasks',task,{...task,tienDo:syncPct,...(done?{trangThai:'Hoàn thành',thoiGianHoanThanh:ts.slice(0,16)}:{}),...(reopen?{trangThai:'Đang thực hiện',thoiGianHoanThanh:''}:{}),updatedAt:ts,updatedBy:e.name});
+      update_('tasks',task,{...task,tienDo:syncPct,...(done?{trangThai:'Hoàn thành',thoiGianHoanThanh:ts.slice(0,16)}:{}),...(syncPct!=='100'&&Number(syncPct)>0&&task.trangThai==='Chưa bắt đầu'?{trangThai:'Đang thực hiện'}:{}),...(reopen?{trangThai:'Đang thực hiện',thoiGianHoanThanh:''}:{}),updatedAt:ts,updatedBy:e.name});
       if(done||reopen)audit_(e.name,'Tự chuyển trạng thái','Công việc',task.id,{thanh:done?'Hoàn thành':'Đang thực hiện',lyDo:'Kết quả tiến độ '+syncPct+'%'});}
     else if(!old&&!recurring&&task.trangThai==='Hoàn thành'&&worksOn_(task,ek)&&progress!==''&&Number(progress)<100){
       update_('tasks',task,{...task,trangThai:'Đang thực hiện',tienDo:String(progress),thoiGianHoanThanh:'',updatedAt:ts,updatedBy:e.name});

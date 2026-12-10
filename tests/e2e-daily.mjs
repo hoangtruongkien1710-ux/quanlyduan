@@ -78,6 +78,10 @@ const adD = await rpc('apiCreateAdhoc', nv, { duAnId: pj.id, tenCongViec: 'Bổ 
 await rpc('apiSaveProducts', nv, [{ tenSanPham: 'D1', loaiSanPham: type, soLuong: '1', tienDo: '60', congViecId: adD.id }], null, '', y1, crypto.randomBytes(16).toString('hex'));
 const recD = await rpc('apiSaveProducts', nv, [{ tenSanPham: 'D2', loaiSanPham: type, soLuong: '1', tienDo: '100', congViecId: adD.id }], null, '', today, crypto.randomBytes(16).toString('hex'));
 await t('Xóa kết quả 100% mới nhất → việc về Đang thực hiện với tiến độ lần trước (60%)', async () => { let x = await stA(adD.id); if (x.trangThai !== 'Hoàn thành') throw new Error('chưa HT'); await rpc('apiDeleteProduct', nv, recD[0].id); x = await stA(adD.id); if (x.trangThai !== 'Đang thực hiện' || String(x.tienDo) !== '60') throw new Error(x.trangThai + ' ' + x.tienDo); });
+// 2026-12-10: ghi tiếp kết quả cho việc bổ sung đã có (đã Hoàn thành) → mở lại; việc chưa bắt đầu ghi 40% → Đang thực hiện
+await t('Ghi tiếp kết quả 70% cho việc bổ sung đã Hoàn thành → Đang thực hiện 70%', async () => { await rpc('apiSaveProducts', nv, [{ tenSanPham: 'Tiếp', loaiSanPham: type, soLuong: '1', tienDo: '70', congViecId: adDone.id }], null, '', today, crypto.randomBytes(16).toString('hex')); const x = await stA(adDone.id); if (x.trangThai !== 'Đang thực hiện' || String(x.tienDo) !== '70') throw new Error(x.trangThai + ' ' + x.tienDo); });
+const adN = await rpc('apiCreateAdhoc', nv, { duAnId: pj.id, tenCongViec: 'Bổ sung mới ' + RUN, ngayGiao: today, deadline: today });
+await t('Việc bổ sung chưa bắt đầu ghi 40% → Đang thực hiện', async () => { await rpc('apiSaveProducts', nv, [{ tenSanPham: 'N', loaiSanPham: type, soLuong: '1', tienDo: '40', congViecId: adN.id }], null, '', today, crypto.randomBytes(16).toString('hex')); const x = await stA(adN.id); if (x.trangThai !== 'Đang thực hiện' || String(x.tienDo) !== '40') throw new Error(x.trangThai + ' ' + x.tienDo); });
 console.log(out.join('\n'));
 console.log(`\nKết quả: ${pass} đạt, ${fail} lỗi`);
 await prisma.staff.deleteMany({ where: { nguon: 'test' } });
