@@ -268,3 +268,4 @@ Cần anh/chị chốt:
 - 2026-12-10: Nut '＋ Viec bo sung' doi thanh '＋ Viec hang ngay'; form co 2 tab Cong viec cu (viec cua minh trong du an, bam de ghi tiep) / Cong viec moi (tao viec Bo sung). Mac dinh tab cu neu du an co viec. Test 115/115.
 - 2026-12-10: Nut chinh doi thanh '＋ Ghi ket qua hom nay'; '＋ Chon viec du kien' chuyen vao '⋯ Thao tac' (khong bat buoc). Test 115/115.
 - 2026-12-10: Dua nut '＋ Chon viec du kien' ve lai dau trang (theo y user), giu ten '＋ Ghi ket qua hom nay'.
+- 2026-12-10: Cong viec cu: bam 1 viec mo form 'Ghi tiep ket qua' dien san ten/loai/so luong/don vi/tien do theo lan ghi gan nhat (link de trong); ket qua cu giu nguyen.
