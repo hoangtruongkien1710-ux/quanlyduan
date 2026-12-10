@@ -67,6 +67,17 @@ await t('…và thấy việc đó trong danh sách của mình', async () => { 
 // 2026-12-10: việc bổ sung ghi kết quả 100% → tự Hoàn thành
 const adDone = await rpc('apiCreateAdhoc', nv, { duAnId: pj.id, tenCongViec: 'Bổ sung 100 ' + RUN, ngayGiao: today, deadline: today });
 await t('Việc bổ sung: ghi kết quả tiến độ 100% → tự Hoàn thành', async () => { await rpc('apiSaveProducts', nv, [{ tenSanPham: 'Xong', loaiSanPham: type, soLuong: '1', tienDo: '100', congViecId: adDone.id }], null, '100', today, crypto.randomBytes(16).toString('hex')); const x = (await rpc('apiBootstrap', nv, true, [])).tasks.find(z => z.id === adDone.id); if (x.trangThai !== 'Hoàn thành' || x.loaiViec !== 'Bổ sung') throw new Error(x.trangThai + ' ' + x.loaiViec); });
+const y1 = new Date(Date.now() + 7 * 3600e3 - 864e5).toISOString().slice(0, 10);
+// 2026-12-10: sửa / xóa kết quả việc bổ sung → tính lại trạng thái công việc
+const stA = async id => (await rpc('apiBootstrap', nv, true, [])).tasks.find(z => z.id === id);
+const adE = await rpc('apiCreateAdhoc', nv, { duAnId: pj.id, tenCongViec: 'Bổ sung sửa ' + RUN, ngayGiao: today, deadline: today });
+const recE = await rpc('apiSaveProducts', nv, [{ tenSanPham: 'E', loaiSanPham: type, soLuong: '1', tienDo: '100', congViecId: adE.id }], null, '', today, crypto.randomBytes(16).toString('hex'));
+await t('Việc bổ sung 100% → Hoàn thành; sửa kết quả xuống 80% (ô trên trống) → Đang thực hiện 80%', async () => { let x = await stA(adE.id); if (x.trangThai !== 'Hoàn thành') throw new Error('chưa HT: ' + x.trangThai); await rpc('apiSaveProducts', nv, [{ id: recE[0].id, tenSanPham: 'E', loaiSanPham: type, soLuong: '1', tienDo: '80', congViecId: adE.id }], null, '', today, ''); x = await stA(adE.id); if (x.trangThai !== 'Đang thực hiện' || String(x.tienDo) !== '80') throw new Error(x.trangThai + ' ' + x.tienDo); });
+await t('Sửa lại kết quả lên 100% → Hoàn thành lại', async () => { await rpc('apiSaveProducts', nv, [{ id: recE[0].id, tenSanPham: 'E', loaiSanPham: type, soLuong: '1', tienDo: '100', congViecId: adE.id }], null, '', today, ''); const x = await stA(adE.id); if (x.trangThai !== 'Hoàn thành') throw new Error(x.trangThai); });
+const adD = await rpc('apiCreateAdhoc', nv, { duAnId: pj.id, tenCongViec: 'Bổ sung xóa ' + RUN, ngayGiao: today, deadline: today });
+await rpc('apiSaveProducts', nv, [{ tenSanPham: 'D1', loaiSanPham: type, soLuong: '1', tienDo: '60', congViecId: adD.id }], null, '', y1, crypto.randomBytes(16).toString('hex'));
+const recD = await rpc('apiSaveProducts', nv, [{ tenSanPham: 'D2', loaiSanPham: type, soLuong: '1', tienDo: '100', congViecId: adD.id }], null, '', today, crypto.randomBytes(16).toString('hex'));
+await t('Xóa kết quả 100% mới nhất → việc về Đang thực hiện với tiến độ lần trước (60%)', async () => { let x = await stA(adD.id); if (x.trangThai !== 'Hoàn thành') throw new Error('chưa HT'); await rpc('apiDeleteProduct', nv, recD[0].id); x = await stA(adD.id); if (x.trangThai !== 'Đang thực hiện' || String(x.tienDo) !== '60') throw new Error(x.trangThai + ' ' + x.tienDo); });
 console.log(out.join('\n'));
 console.log(`\nKết quả: ${pass} đạt, ${fail} lỗi`);
 await prisma.staff.deleteMany({ where: { nguon: 'test' } });

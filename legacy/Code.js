@@ -2187,7 +2187,7 @@ function apiSaveProducts(token, rows, vuongMac, taskPct, performedOn, reportKey)
     let syncPct=null;
     // 2026-12-10: việc có đầu việc con → chỉ ô 'Tiến độ công việc' quyết định tiến độ / Hoàn thành; để trống thì giữ nguyên.
     const hasSubs=list_('subtasks').some(s=>s.congViecId===task.id);
-    if(reportedProgress&&!recurring&&task.trangThai!=='Hoàn thành'&&worksOn_(task,ek)&&(progress!==''||!hasSubs)){
+    if(reportedProgress&&!recurring&&worksOn_(task,ek)&&(progress!==''||!hasSubs)){
       const before=existingProducts().filter(r=>r.congViecId===task.id&&r.employeeKey===ek);
       const previous=latestProductProgress_(before);
       const remaining=old?before.filter(r=>!sameProductReport_(old,r)):before;
@@ -2208,9 +2208,9 @@ function apiSaveProducts(token, rows, vuongMac, taskPct, performedOn, reportKey)
         trangThai: 'Đang chờ', ghiChu: 'Ghi cùng kết quả công việc ngày ' + day
       });
     }
-    if(syncPct!==null&&(syncPct!==String(task.tienDo)||syncPct==='100')){const done=syncPct==='100'&&task.trangThai!=='Hoàn thành';
-      update_('tasks',task,{...task,tienDo:syncPct,...(done?{trangThai:'Hoàn thành',thoiGianHoanThanh:ts.slice(0,16)}:{}),updatedAt:ts,updatedBy:e.name});
-      if(done)audit_(e.name,'Tự chuyển trạng thái','Công việc',task.id,{thanh:'Hoàn thành',lyDo:'Ghi kết quả tiến độ 100%'});}
+    if(syncPct!==null&&(syncPct!==String(task.tienDo)||(syncPct==='100')!==(task.trangThai==='Hoàn thành'))){const done=syncPct==='100'&&task.trangThai!=='Hoàn thành',reopen=syncPct!=='100'&&task.trangThai==='Hoàn thành';
+      update_('tasks',task,{...task,tienDo:syncPct,...(done?{trangThai:'Hoàn thành',thoiGianHoanThanh:ts.slice(0,16)}:{}),...(reopen?{trangThai:'Đang thực hiện',thoiGianHoanThanh:''}:{}),updatedAt:ts,updatedBy:e.name});
+      if(done||reopen)audit_(e.name,'Tự chuyển trạng thái','Công việc',task.id,{thanh:done?'Hoàn thành':'Đang thực hiện',lyDo:'Kết quả tiến độ '+syncPct+'%'});}
     else if(!old&&!recurring&&task.trangThai==='Hoàn thành'&&worksOn_(task,ek)&&progress!==''&&Number(progress)<100){
       update_('tasks',task,{...task,trangThai:'Đang thực hiện',tienDo:String(progress),thoiGianHoanThanh:'',updatedAt:ts,updatedBy:e.name});
       audit_(e.name,'Tự chuyển trạng thái','Công việc',task.id,{thanh:'Đang thực hiện',lyDo:'Ghi kết quả tiến độ '+progress+'% (sửa lại)'});}
@@ -2219,12 +2219,24 @@ function apiSaveProducts(token, rows, vuongMac, taskPct, performedOn, reportKey)
     return records;
   });
 }
+/** 2026-12-10: xóa kết quả thuộc lần ghi mới nhất → tính lại tiến độ / trạng thái việc làm một lần, không có đầu việc con. */
+function resyncTaskAfterDelete_(r,e){
+  const task=find_('tasks',r.congViecId);if(!task||(task.chuKy&&task.chuKy!=='once')||!worksOn_(task,r.employeeKey))return;
+  if(list_('subtasks').some(s=>s.congViecId===task.id))return;
+  const mine=list_('products').filter(x=>x.congViecId===task.id&&x.employeeKey===r.employeeKey);
+  const prev=latestProductProgress_(mine.concat([r]));if(!prev||!sameProductReport_(prev.row,r)||String(task.tienDo)!==prev.pct)return;
+  const still=mine.filter(x=>sameProductReport_(r,x));const next=latestProductProgress_(still.length?still:mine);
+  const pct=next?next.pct:'0';if(pct===String(task.tienDo)&&(pct==='100')===(task.trangThai==='Hoàn thành'))return;
+  const done=pct==='100'&&task.trangThai!=='Hoàn thành',reopen=pct!=='100'&&task.trangThai==='Hoàn thành',ts=now_();
+  update_('tasks',task,{...task,tienDo:pct,...(done?{trangThai:'Hoàn thành',thoiGianHoanThanh:ts.slice(0,16)}:{}),...(reopen?{trangThai:'Đang thực hiện',thoiGianHoanThanh:''}:{}),updatedAt:ts,updatedBy:e.name});
+  if(done||reopen)audit_(e.name,'Tự chuyển trạng thái','Công việc',task.id,{thanh:done?'Hoàn thành':'Đang thực hiện',lyDo:'Xóa kết quả, tiến độ còn '+pct+'%'});
+}
 function apiDeleteProduct(token,id) {
   const e=session_(token);
   return guardedP_(()=>{
     const r=find_('products',id);if(!r)throw new Error('Không tìm thấy sản phẩm.');
     if(!e.manager&&r.employeeKey!==e.key)throw new Error('Bạn chỉ được xóa kết quả công việc của chính mình.');
-    remove_('products',r);audit_(e.name,'Xóa','Sản phẩm',id,{ten:r.tenSanPham,loai:r.loaiSanPham,soLuong:r.soLuong,ngay:r.ngay});return true;
+    remove_('products',r);resyncTaskAfterDelete_(r,e);audit_(e.name,'Xóa','Sản phẩm',id,{ten:r.tenSanPham,loai:r.loaiSanPham,soLuong:r.soLuong,ngay:r.ngay});return true;
   });
 }
 /** [MOCK] Tạo / xoá dữ liệu mẫu sản phẩm (chỉ quản trị). */
