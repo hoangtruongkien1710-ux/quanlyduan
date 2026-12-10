@@ -64,6 +64,9 @@ const nw = (await rpc('apiLogin', c4, true, true, []));
 await t('Nhân viên chưa có việc: thấy đủ danh sách dự án để chọn', async () => { const b = await rpc('apiBootstrap', nw.token, true, []); if ((b.tasks || []).length) throw new Error('có việc'); if (!(b.projectNames || []).some(p => p.id === pj2.id)) throw new Error('không thấy dự án'); });
 const adNew = await t('Nhân viên chưa có việc tạo được việc bổ sung', () => rpc('apiCreateAdhoc', nw.token, { duAnId: pj2.id, tenCongViec: 'Việc đầu tiên ' + RUN, ngayGiao: today, deadline: today }));
 await t('…và thấy việc đó trong danh sách của mình', async () => { const b = await rpc('apiBootstrap', nw.token, true, []); if (!(b.tasks || []).some(x => x.id === adNew.id)) throw new Error('không thấy'); });
+// 2026-12-10: việc bổ sung ghi kết quả 100% → tự Hoàn thành
+const adDone = await rpc('apiCreateAdhoc', nv, { duAnId: pj.id, tenCongViec: 'Bổ sung 100 ' + RUN, ngayGiao: today, deadline: today });
+await t('Việc bổ sung: ghi kết quả tiến độ 100% → tự Hoàn thành', async () => { await rpc('apiSaveProducts', nv, [{ tenSanPham: 'Xong', loaiSanPham: type, soLuong: '1', tienDo: '100', congViecId: adDone.id }], null, '100', today, crypto.randomBytes(16).toString('hex')); const x = (await rpc('apiBootstrap', nv, true, [])).tasks.find(z => z.id === adDone.id); if (x.trangThai !== 'Hoàn thành' || x.loaiViec !== 'Bổ sung') throw new Error(x.trangThai + ' ' + x.loaiViec); });
 console.log(out.join('\n'));
 console.log(`\nKết quả: ${pass} đạt, ${fail} lỗi`);
 await prisma.staff.deleteMany({ where: { nguon: 'test' } });
