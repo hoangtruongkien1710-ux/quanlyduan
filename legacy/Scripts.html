@@ -79,19 +79,14 @@ try {
   function isOpen(t){return !['Hoàn thành','Hủy'].includes(t.trangThai)&&(!isRecurring(t)||!t.deadline||t.deadline>=today());}
   function lastActualDate(t){let last='';S.time.forEach(x=>{if(x.taskId===t.id&&x.loai==='THUC_TE'&&x.ketThuc>last)last=x.ketThuc;});return last.slice(0,10);}
   function lateDone(t){return deadlineEval(t).state==='late';}
-  function isOverdue(t){return deadlineEval(t).state==='overdue';}
+  function isOverdue(t){return false;} // 2026-12-10: bỏ chỉ báo quá hạn / trễ hạn
   function daysBetween(a,b){return Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/86400000);}
-  function deadlineCell(t,date=today()){if(isRecurring(t)){const e=deadlineEval(t,date),p=e.period;return p?`<span class="dl ${e.state==='overdue'?'dl-late':''}">${dateDisplay(p.due)}</span><small class="dl-note">${t.chuKy==='week'?'Tuần '+esc(weekDateRange(p)):'Hạn '+esc(scheduleLabel(t).toLowerCase())}</small>`:'<span class="muted">Không có kỳ</span>';}if(!t.deadline)return '—';const d=dateDisplay(t.deadline),e=deadlineEval(t);
-    if(e.state==='late'||e.state==='overdue')return `<span class="dl dl-late">${d}</span><small class="dl-note late">${e.state==='late'?'Hoàn thành trễ':'Trễ'} ${lateText(e.lateMs)}</small>`;
-    if(e.state==='early'||e.state==='ontime')return `<span class="dl">${d}</span><small class="dl-note">${esc(dlResultText(e))}</small>`;
-    if(!isOpen(t))return `<span class="dl">${d}</span>`;const left=daysBetween(today(),t.deadline);
-    if(left<=2)return `<span class="dl dl-soon">${d}</span><small class="dl-note soon">${left?'Còn '+left+' ngày':'Hạn 18:00 hôm nay'}</small>`;
-    return `<span class="dl">${d}</span><small class="dl-note">Còn ${left} ngày</small>`;}
-  const TASK_STATUS_MARKERS={met:'Đạt chỉ tiêu kỳ',late:'Hoàn thành trễ',overdue:'Quá hạn'};
+  // 2026-12-10: cột Deadline chỉ hiện ngày, không tô màu / không báo trễ.
+  function deadlineCell(t){const d=taskDue(t);if(!d)return isRecurring(t)?'<span class="muted">Không có kỳ</span>':'—';return `<span class="dl">${dateDisplay(d)}</span>${isRecurring(t)?`<small class="dl-note">${t.chuKy==='week'?'Hằng tuần':esc(scheduleLabel(t))}</small>`:''}`;}
+  const TASK_STATUS_MARKERS={met:'Đạt chỉ tiêu kỳ'};
   function taskStatusBadges(t,e=deadlineEval(t)){
     const met=e.recurring&&['early','ontime','late'].includes(e.state);
     const badges=[met?[TASK_STATUS_MARKERS.met,'status-done']:[t.trangThai,statusClass(t.trangThai)]];
-    if(e.state==='late'||e.state==='overdue')badges.push([TASK_STATUS_MARKERS[e.state],'status-late']);
     return badges;
   }
   function statusCell(t,date=today()){
@@ -432,7 +427,7 @@ try {
   function blockOnDay(b,d){const r=blockerRange(b);return r.ketThuc>r.batDau&&overlapHours(r,d,addDays(d,1))>0;}
 
   function dashboard(){const tasksF=fTasks(),timeF=fTime(),blocksF=fBlockers();const done=tasksF.filter(t=>t.trangThai==='Hoàn thành').length, open=tasksF.filter(isOpen).length,late=tasksF.filter(isOverdue),todayRows=workRows(today()),conflict=conflictIds();const activeBlocks=blocksF.filter(waiting),blockMetrics=blockSummary(blocksF);const planToday=timeF.filter(t=>t.loai==='THUC_TE'&&todaySlot(t,today()));const unplanned=isWorkDay(today())?fEmps().filter(e=>!isMgrRole(e)&&!planToday.some(t=>t.employeeKey===e.key)):[];return heading('Tổng quan hoạt động','Theo dõi nguồn lực, deadline và lịch làm việc của toàn đội trong một màn hình.')+peopleBar()+
-  `<div class="kpi-grid">${kpi('Dự án',S.projects.length,'Đang lưu trên hệ thống','▧','kpiProjects')}${kpi('Công việc đang mở',open,`${done} đã hoàn thành`,'☷','kpiOpen')}${kpi('Quá hạn',late.length,'Cần ưu tiên xử lý','!','kpiOverdue')}${kpi('Đang chờ / vướng',activeBlocks.length,`${hours(blockMetrics.elapsed)} giờ chờ đã ghi nhận`,'⏳','kpiWaiting')}${(()=>{const ms=today().slice(0,8)+'01',pm=(S.products||[]).filter(r=>r.ngay>=ms&&r.ngay<=today()&&personPass(r.employeeKey));return kpi('Sản phẩm tháng này',prSum(pm),pm.length?prTypeText(pm):'Chưa có kết quả công việc','▣','kpiProducts');})()}</div><div id="dashProjects">${projects(true)}</div>`;}
+  `<div class="kpi-grid">${kpi('Dự án',S.projects.length,'Đang lưu trên hệ thống','▧','kpiProjects')}${kpi('Công việc đang mở',open,`${done} đã hoàn thành`,'☷','kpiOpen')}${kpi('Đang chờ / vướng',activeBlocks.length,`${hours(blockMetrics.elapsed)} giờ chờ đã ghi nhận`,'⏳','kpiWaiting')}${(()=>{const ms=today().slice(0,8)+'01',pm=(S.products||[]).filter(r=>r.ngay>=ms&&r.ngay<=today()&&personPass(r.employeeKey));return kpi('Sản phẩm tháng này',prSum(pm),pm.length?prTypeText(pm):'Chưa có kết quả công việc','▣','kpiProducts');})()}</div><div id="dashProjects">${projects(true)}</div>`;}
   function fold(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().trim();}
   // BUILD 7.2: phân loại trạng thái theo deadline (dùng cho Báo cáo "Trạng thái dự án" và lọc Công việc).
   // Ngày hoàn thành = Ngày kết thúc nếu có, nếu không = ngày của phiên giờ làm cuối cùng, nếu không = ngày cập nhật.
@@ -468,18 +463,17 @@ try {
     if(!window.XLSX){window.smeeXlsxThen(()=>exportProjects(list),notify);return;}
     if(!list.length)return notify('Không có dự án nào theo bộ lọc để xuất.',true);
     const taskOf=p=>S.tasks.filter(t=>t.duAnId===p.id&&(!peopleFilterOn()||personPass(t.nguoiPhuTrachId)));
-    const sum=[['Tên dự án','Mô tả','Số việc','Hoàn thành','Tiến độ TB (%)','Đang quá hạn','Hoàn thành trễ','Việc có vướng mắc','Vướng mắc đang chờ','Giờ làm']];
-    const rows=[['Dự án','STT','Hạng mục','Công việc','Yêu cầu','Ưu tiên','Phòng ban','Người thực hiện','Deadline','Ngày bắt đầu','Ngày kết thúc','Trạng thái','Quá hạn','Tình trạng theo deadline','Tiến độ (%)','Giờ làm','Số vướng mắc','Vướng mắc đang chờ','Lịch phân bổ','Link sản phẩm','Ghi chú','Loại việc']];
+    const sum=[['Tên dự án','Mô tả','Số việc','Hoàn thành','Tiến độ TB (%)','Việc có vướng mắc','Vướng mắc đang chờ']];
+    const rows=[['Dự án','STT','Hạng mục','Công việc','Yêu cầu','Ưu tiên','Phòng ban','Người thực hiện','Deadline','Ngày bắt đầu','Ngày kết thúc','Trạng thái','Tiến độ (%)','Số vướng mắc','Vướng mắc đang chờ','Lịch phân bổ','Link sản phẩm','Ghi chú','Loại việc']];
     const r2=n=>Math.round(n*100)/100;
     list.forEach(p=>{const ts=taskOf(p);
       const directHours=S.time.filter(x=>x.tenViecTrucTiep&&!x.taskId&&x.duAnId===p.id&&personPass(x.employeeKey)).reduce((n,x)=>n+number(x.soGio),0);
       sum.push([p.tenDuAn,p.moTa||'',ts.length,ts.filter(t=>t.trangThai==='Hoàn thành').length,ts.length?Math.round(ts.reduce((a,t)=>a+number(t.tienDo),0)/ts.length):0,
-        ts.filter(t=>isOpen(t)&&isOverdue(t)).length,ts.filter(lateDone).length,ts.filter(t=>blockersForTask(t.id).length).length,ts.reduce((a,t)=>a+blockersForTask(t.id).filter(waiting).length,0),
-        r2(ts.reduce((a,t)=>a+taskHours(t).total,0)+directHours)]);
+        ts.filter(t=>blockersForTask(t.id).length).length,ts.reduce((a,t)=>a+blockersForTask(t.id).filter(waiting).length,0)]);
       ts.forEach(t=>{const h=taskHours(t),bl=blockersForTask(t.id),c=classifyTask(t);
         rows.push([t.tenDuAn,t.stt||'',t.hangMuc||'',t.tenCongViec,t.yeuCau||'',t.uuTien||'',t.phongBan||'',ownerNames(t),
           taskDue(t)?dateDisplay(taskDue(t)):'',t.ngayBatDau?dateDisplay(t.ngayBatDau):'',t.ngayKetThuc?dateDisplay(t.ngayKetThuc):'',t.trangThai||'',
-          lateDone(t)?'Hoàn thành trễ':isOverdue(t)?'Quá hạn':'',dlResultText(deadlineEval(t)),realPct(t),r2(h.total),bl.length,bl.filter(waiting).length,scheduleLabel(t),taskAllLinks(t).join('\n'),t.ghiChu||'',isAdhoc(t)?'Bổ sung':'Kế hoạch']);});});
+          realPct(t),bl.length,bl.filter(waiting).length,scheduleLabel(t),taskAllLinks(t).join('\n'),t.ghiChu||'',isAdhoc(t)?'Bổ sung':'Kế hoạch']);});});
     const wb=XLSX.utils.book_new(),ws1=XLSX.utils.aoa_to_sheet(sum),ws2=XLSX.utils.aoa_to_sheet(rows);
     ws1['!cols']=[{wch:36},{wch:40},{wch:9},{wch:11},{wch:13},{wch:13},{wch:14},{wch:17},{wch:17},{wch:12},{wch:12}];
     ws2['!cols']=[{wch:30},{wch:6},{wch:26},{wch:44},{wch:30},{wch:11},{wch:14},{wch:22},{wch:12},{wch:12},{wch:12},{wch:16},{wch:15},{wch:24},{wch:10},{wch:11},{wch:11},{wch:11},{wch:12},{wch:18},{wch:30},{wch:30}];
@@ -607,16 +601,18 @@ try {
     const option=key=>`<option value="${key}" ${S.dlFilter===key?'selected':''}>${esc(DL_RESULT_LABELS[key])}</option>`;
     return `<option value="">Kết quả thời hạn: tất cả</option><optgroup label="Việc một lần">${keys.filter(key=>!key.startsWith('period-')).map(option).join('')}</optgroup><optgroup label="Việc định kỳ">${keys.filter(key=>key.startsWith('period-')).map(option).join('')}</optgroup>${option('cancel')}`;
   }
-  function dlPass(t){return !S.dlFilter||dlResultKey(deadlineEval(t))===S.dlFilter;}
+  function dlPass(t){return true;
+  }
+  function dlPassOld(t){return !S.dlFilter||dlResultKey(deadlineEval(t))===S.dlFilter;}
 
   // Xuất Excel danh sách công việc đang lọc + tổng hợp thưởng theo nhân viên.
   function exportTasks(list){
     if(!window.XLSX){window.smeeXlsxThen(()=>exportTasks(list),notify);return;}
     if(!list.length)return notify('Không có công việc nào theo bộ lọc để xuất.',true);
-    const r2=n=>Math.round(n*100)/100,rows=[['Dự án','STT','Hạng mục','Công việc','Yêu cầu','Ưu tiên','Phòng ban','Người phụ trách','Deadline','Ngày bắt đầu','Ngày kết thúc','Trạng thái','Tiến độ (%)','Mốc hoàn thành','Kết quả thời hạn','Số ngày trễ (lịch)','Ngày làm việc trễ','Số ngày sớm (lịch)','Ngày làm việc sớm','Giờ trễ (lịch)','Giờ làm trễ (hành chính)','Giờ OT sau hạn','Giờ làm','Số vướng mắc','Giờ chờ','Lịch phân bổ','Link sản phẩm','Ghi chú','Loại việc','Tháng sản phẩm','Số sản phẩm trong tháng']];
+    const r2=n=>Math.round(n*100)/100,rows=[['Dự án','STT','Hạng mục','Công việc','Yêu cầu','Ưu tiên','Phòng ban','Người phụ trách','Deadline','Ngày bắt đầu','Ngày kết thúc','Trạng thái','Tiến độ (%)','Số vướng mắc','Giờ chờ','Lịch phân bổ','Link sản phẩm','Ghi chú','Loại việc','Tháng sản phẩm','Số sản phẩm trong tháng']];
     list.forEach(t=>{const e=deadlineEval(t),bl=blockersForTask(t.id),name=ownerNames(t)||'(Chưa giao)';
       rows.push([t.tenDuAn,t.stt||'',t.hangMuc||'',t.tenCongViec,t.yeuCau||'',t.uuTien||'',t.phongBan||'',name,taskDue(t)?dateDisplay(taskDue(t)):'',t.ngayBatDau?dateDisplay(t.ngayBatDau):'',t.ngayKetThuc?dateDisplay(t.ngayKetThuc):'',t.trangThai||'',realPct(t),
-        e.finishIso?(e.recurring?dateDisplay(e.finishIso):shortDateTime(e.finishIso))+(e.approx?' (ước tính)':''):'',dlResultText(e),e.lateDays||'',e.lateWorkDays||'',e.earlyDays||'',e.earlyWorkDays||'',e.lateMs?r2(e.lateMs/3600000):'',e.workLateH?r2(e.workLateH):'',e.otLateH?r2(e.otLateH):'',r2(e.actual),bl.length,r2(bl.reduce((s,b)=>s+elapsedWait(b),0)),scheduleLabel(t),taskAllLinks(t).join('\n'),t.ghiChu||'',isAdhoc(t)?'Bổ sung':'Kế hoạch',monthLabel(selectedProductMonth()),taskMonthProductCount(t)]);
+        bl.length,r2(bl.reduce((s,b)=>s+elapsedWait(b),0)),scheduleLabel(t),taskAllLinks(t).join('\n'),t.ghiChu||'',isAdhoc(t)?'Bổ sung':'Kế hoạch',monthLabel(selectedProductMonth()),taskMonthProductCount(t)]);
     });
     const bonus=bonusSheet(list);
     
@@ -632,7 +628,7 @@ try {
   }
 
   // Popup chi tiết công việc với các tab thông tin.
-  const TD_TABS=[['info','Thông tin'],['subs','Đầu việc'],['products','Kết quả công việc'],['blockers','Chờ / vướng mắc'],['deadline','Kết quả thời hạn']];
+  const TD_TABS=[['info','Thông tin'],['subs','Đầu việc'],['products','Kết quả công việc'],['blockers','Chờ / vướng mắc']];
   function taskDetail(id,tab='products',period){const t=S.tasks.find(x=>x.id===id);if(!t)return notify(getTask(id)?'Công việc này không giao cho bạn — giờ cũ của bạn trên việc này chỉ để xem.':'Không mở được công việc này (không thuộc phạm vi của bạn).',true);
     const activeTab=TD_TABS.some(([key])=>key===tab)?tab:'products';
     const selectedPeriod=period===undefined&&S.td?.id===id?S.td.period:period;
@@ -751,7 +747,7 @@ try {
     return `<button type="button" class="sub-ind has-tip" data-action="subToggle" data-id="${attr(t.id)}" data-tip="${open?'Ẩn':'Hiện'} đầu việc" aria-expanded="${open}">${open?'▾':'▸'} ${l.length} đầu việc</button>`;}
   function subNameCell(s){return `<b>${esc(s.stt?s.stt+'. ':'')}${esc(s.tenViecCon)}</b>${s.moTa?`<small class="pre">${esc(s.moTa)}</small>`:''}`;}
   function subRowsHtml(t){if(!S.subOpen.has(t.id))return '';const l=subsOf(t.id),can=subCanManage(t);
-    return l.map(s=>`<tr class="sub-row task-row" data-action="subDetail" data-id="${attr(s.id)}"><td class="col-sel"></td><td colspan="9"><span class="st-indent">↳</span> ${subNameCell(s)}${s.ghiChu?`<small class="pre"><b>Ghi chú:</b> ${esc(s.ghiChu)}</small>`:''}${can?`<div class="row-actions task-acts">${button('Sửa','editSub','btn btn-sm',s.id)+button('Xóa','deleteSub','btn btn-sm btn-danger',s.id)}</div>`:''}</td></tr>`).join('')+
+    return l.map(s=>`<tr class="sub-row task-row" data-action="subDetail" data-id="${attr(s.id)}"><td class="col-sel"></td><td colspan="8"><span class="st-indent">↳</span> ${subNameCell(s)}${s.ghiChu?`<small class="pre"><b>Ghi chú:</b> ${esc(s.ghiChu)}</small>`:''}${can?`<div class="row-actions task-acts">${button('Sửa','editSub','btn btn-sm',s.id)+button('Xóa','deleteSub','btn btn-sm btn-danger',s.id)}</div>`:''}</td></tr>`).join('')+
       (can?`<tr class="sub-row"><td class="col-sel"></td><td colspan="12">${button('＋ Thêm đầu việc','newSub','btn btn-sm',t.id)}</td></tr>`:'');}
   // Form đầu việc: Tên, Mô tả, Ghi chú + bảng giờ theo ngày (lưu cùng lúc).
   // BUILD 7.2: đầu việc chỉ là ghi chú của công việc (tên, mô tả, ghi chú) — không ghi giờ theo đầu việc.
@@ -1132,7 +1128,7 @@ try {
   const STICKY_SEL='.today-bar,.result-calendar,.filterbar,.seg,.timeline-toolbar,.chip-row,.bulk-bar,.pr-sum,.bgd-foot';
   // 2026-11-26: nút ▾ lọc ngay cạnh tên cột (kiểu Excel). Dùng lại đúng các ô lọc cũ (giữ id + xử lý), chỉ đổi chỗ đặt.
   const TH_PEOPLE=['#filterRole','#filterPerson','[data-action="clearPeopleFilter"]'];
-  const TH_CFG={tasks:{table:'table.task-table',cols:{'Ưu tiên':['#taskPrio'],'Trạng thái':['#taskStatus'],'Kết quả thời hạn':['#taskDl']}}};
+  const TH_CFG={tasks:{table:'table.task-table',cols:{'Ưu tiên':['#taskPrio'],'Trạng thái':['#taskStatus']}}};
   function segOn(x){const b=[...x.querySelectorAll('button')];return b.length>0&&!b[0].classList.contains('btn-primary')&&b.some(y=>y.classList.contains('btn-primary'));}
   function thFilters(root){const cfg=TH_CFG[S.view==='mywork'?'tasks':S.view];if(!cfg)return;const tbl=root.querySelector(cfg.table);if(!tbl)return;
     const blk=[...root.querySelectorAll('.today-bar .blk-seg')].find(x=>x.querySelector('[data-action="blkF"]'));
@@ -1597,7 +1593,7 @@ try {
       notify('Đã đánh dấu hoàn thành.');
     });
   }
-  function taskRow(t){return `<tr class="task-row ${S.selTasks.has(t.id)?'row-selected':''}" data-action="taskDetail" data-id="${attr(t.id)}" title="Bấm để xem chi tiết công việc"><td class="col-sel">${S.me.manager?`<input type="checkbox" data-sel="${attr(t.id)}" ${S.selTasks.has(t.id)?'checked':''} aria-label="Chọn công việc">`:''}</td><td><div class="task-name-line"><button type="button" class="icon-btn act-toggle" data-action="actMenu" data-id="${attr(t.id)}" data-tip="Thao tác" aria-label="Thao tác" aria-haspopup="menu"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS.edit}</svg></button><strong>${esc(t.tenCongViec)}</strong></div>${isAdhoc(t)?ADHOC_CHIP:''}${taskLeft(t)?LEFT_CHIP:''}${S.view==='tasks'&&taskDayOn()?(()=>{const h=dayHoursOf(t,taskDayDate());return h?`<span class="today-h">${taskDayDate()===today()?'Hôm nay':dateDisplay(taskDayDate())}: ${hours(h)}h</span>`:'';})():''}</td><td class="own-cell">${ownerKeys(t).length?ownerList(t).map(x=>'<div class="own-n">'+esc(x)+'</div>').join(''):'Chưa giao'}</td><td>${pill(t.uuTien,priorityClass(t.uuTien))}</td><td>${deadlineCell(t)}</td><td>${statusCell(t)}</td><td class="col-dlr">${dlResultCell(t)}</td><td><b>${esc(taskProgressLabel(t))}</b>${t.chuKy==='week'?'<small>Chỉ tiêu tuần</small>':''}</td><td>${blockerCell(t)}</td><td>${taskLinkCell(t)}</td></tr>`;}
+  function taskRow(t){return `<tr class="task-row ${S.selTasks.has(t.id)?'row-selected':''}" data-action="taskDetail" data-id="${attr(t.id)}" title="Bấm để xem chi tiết công việc"><td class="col-sel">${S.me.manager?`<input type="checkbox" data-sel="${attr(t.id)}" ${S.selTasks.has(t.id)?'checked':''} aria-label="Chọn công việc">`:''}</td><td><div class="task-name-line"><button type="button" class="icon-btn act-toggle" data-action="actMenu" data-id="${attr(t.id)}" data-tip="Thao tác" aria-label="Thao tác" aria-haspopup="menu"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS.edit}</svg></button><strong>${esc(t.tenCongViec)}</strong></div>${isAdhoc(t)?ADHOC_CHIP:''}${taskLeft(t)?LEFT_CHIP:''}${S.view==='tasks'&&taskDayOn()?(()=>{const h=dayHoursOf(t,taskDayDate());return h?`<span class="today-h">${taskDayDate()===today()?'Hôm nay':dateDisplay(taskDayDate())}: ${hours(h)}h</span>`:'';})():''}</td><td class="own-cell">${ownerKeys(t).length?ownerList(t).map(x=>'<div class="own-n">'+esc(x)+'</div>').join(''):'Chưa giao'}</td><td>${pill(t.uuTien,priorityClass(t.uuTien))}</td><td>${deadlineCell(t)}</td><td>${statusCell(t)}</td><td><b>${esc(taskProgressLabel(t))}</b>${t.chuKy==='week'?'<small>Chỉ tiêu tuần</small>':''}</td><td>${blockerCell(t)}</td><td>${taskLinkCell(t)}</td></tr>`;}
   // Nút thao tác của 1 công việc (hàng ngang dưới tên việc).
   // Nút bút trước tên việc: bấm mới hiện menu các thao tác (Sửa, Ghi giờ, Kết quả, Vướng mắc, Sao chép, Xóa).
   function closeActMenu(){const m=document.getElementById('actMenu');if(m)m.remove();document.querySelectorAll('.act-toggle.open').forEach(b=>b.classList.remove('open'));}
@@ -1617,17 +1613,17 @@ try {
     const sttOf=l=>Math.min(...l.map(t=>{const n=parseFloat(String(t.stt||'').replace(',','.'));return isFinite(n)?n:1e9;}));
     const keys=[...m.keys()].sort((a,b)=>((a===NO)-(b===NO))||(sttOf(m.get(a))-sttOf(m.get(b)))||a.localeCompare(b,'vi'));
     return keys.map(h=>{const l=m.get(h),id=pk+'|hm|'+h,closed=S.collapsed.has(id),late=l.filter(isOverdue).length;
-      return `<tr class="group-row hm-row${closed?' closed':''}" data-action="toggleGroup" data-id="${attr(id)}" role="button" tabindex="0" aria-expanded="${!closed}"><td class="col-sel"></td><td colspan="9"><span class="group-caret" aria-hidden="true">▾</span><b>${esc(h)}</b><span class="group-meta">${l.length} việc${late?` · <em>${late} quá hạn</em>`:''}</span></td></tr>`+(closed?'':l.map(t=>taskRow(t)+subRowsHtml(t)).join(''));}).join('');}
+      return `<tr class="group-row hm-row${closed?' closed':''}" data-action="toggleGroup" data-id="${attr(id)}" role="button" tabindex="0" aria-expanded="${!closed}"><td class="col-sel"></td><td colspan="8"><span class="group-caret" aria-hidden="true">▾</span><b>${esc(h)}</b><span class="group-meta">${l.length} việc${late?` · <em>${late} quá hạn</em>`:''}</span></td></tr>`+(closed?'':l.map(t=>taskRow(t)+subRowsHtml(t)).join(''));}).join('');}
   // Nhóm bảng Công việc: Dự án → Hạng mục. Lọc đúng 1 dự án thì chỉ nhóm theo hạng mục.
   function taskGroups(list){const groups=new Map();list.forEach(t=>{const k=t.duAnId||'';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(t);});
     if(S.filterProject&&groups.size<=1)return [...groups.entries()].map(([k,ts])=>hmGroups(ts,k)).join('');
     const order=[...groups.keys()].sort((a,b)=>(getProject(a)?.tenDuAn||'~').localeCompare(getProject(b)?.tenDuAn||'~','vi'));
     return order.map(k=>{const ts=groups.get(k),closed=S.collapsed.has(k),avg=Math.round(ts.reduce((s,t)=>s+realPct(t),0)/ts.length),late=ts.filter(isOverdue).length;
-      return `<tr class="group-row${closed?' closed':''}" data-action="toggleGroup" data-id="${attr(k)}" role="button" tabindex="0" aria-expanded="${!closed}"><td class="col-sel">${S.me.manager?`<input type="checkbox" data-selgroup="${attr(k)}" ${ts.every(x=>S.selTasks.has(x.id))?'checked':''} aria-label="Chọn tất cả việc của dự án">`:''}</td><td colspan="9"><span class="group-caret" aria-hidden="true">▾</span><b>${esc(getProject(k)?.tenDuAn||ts[0].tenDuAn||'Chưa có dự án')}</b><span class="group-meta">${ts.length} việc · tiến độ TB ${avg}%${late?` · <em>${late} quá hạn</em>`:''}</span></td></tr>`+(closed?'':hmGroups(ts,k));}).join('');}
+      return `<tr class="group-row${closed?' closed':''}" data-action="toggleGroup" data-id="${attr(k)}" role="button" tabindex="0" aria-expanded="${!closed}"><td class="col-sel">${S.me.manager?`<input type="checkbox" data-selgroup="${attr(k)}" ${ts.every(x=>S.selTasks.has(x.id))?'checked':''} aria-label="Chọn tất cả việc của dự án">`:''}</td><td colspan="8"><span class="group-caret" aria-hidden="true">▾</span><b>${esc(getProject(k)?.tenDuAn||ts[0].tenDuAn||'Chưa có dự án')}</b><span class="group-meta">${ts.length} việc · tiến độ TB ${avg}%${late?` · <em>${late} quá hạn</em>`:''}</span></td></tr>`+(closed?'':hmGroups(ts,k));}).join('');}
   // Tiêu đề màn Công việc: lọc đúng 1 dự án thì hiện tên dự án to ngang chữ "Công việc".
   function taskHeadingProj(h){const p=S.filterProject&&getProject(S.filterProject);return p?h.replace('<h1>Công việc</h1>','<h1>Công việc <span class="h1-proj">· '+esc(p.tenDuAn||'')+'</span></h1>'):h;}
   function tasks(){if(taskDayOn())return todayWorkView();const filtered=taskListInScope().filter(taskFilter);const statuses=[...new Set([...(S.settings.statuses||[]),...S.tasks.map(t=>t.trangThai).filter(Boolean),...Object.values(TASK_STATUS_MARKERS)])];return taskHeadingProj(heading('Công việc',`Hiển thị ${filtered.length}/${S.tasks.length} công việc${S.taskDeadlineScope?' · '+S.taskDeadlineScope.label:''}.`,button('⇩ Xuất Excel','exportTasks','btn')+(S.me.manager?button('↥ Nhập Excel','import','btn')+button('＋ Tạo công việc','newTask','btn btn-primary'):'')))+
-   `${taskDayBar()}<div class="filterbar"><label class="pr-dt">Tháng sản phẩm <input type="month" id="taskProductMonth" class="control" value="${attr(selectedProductMonth())}"></label><input class="control search" id="taskSearch" placeholder="Tìm tên công việc, hạng mục, dự án..." value="${attr(S.filter)}">${projectFilter()}<select class="control" id="taskStatus" aria-label="Lọc theo trạng thái">${options(statuses,S.filterStatus,'Tất cả trạng thái')}</select><select class="control" id="taskPrio" aria-label="Lọc theo ưu tiên">${options(S.settings.priorities||[],S.filterPrio||'','Tất cả ưu tiên')}</select><select class="control" id="taskDl" aria-label="Lọc kết quả thời hạn">${dlFilterOptions()}</select><select class="control" id="taskSub" aria-label="Lọc đầu việc"><option value="">Đầu việc: tất cả</option>${SUB_FILTERS.map(([v,l])=>`<option value="${v}" ${S.subFilter===v?'selected':''}>${l}</option>`).join('')}</select>${peopleFilter()}${S.me.manager&&(S.leftOnly||leftTasks().length)?button('Người làm đã nghỉ việc ('+leftTasks().length+')','leftOnly','btn'+(S.leftOnly?' btn-primary':'')):''}${S.me.manager&&S.leftOnly&&leftTasks().length?button('⇄ Chuyển việc','reassign','btn'):''}${button('Xóa bộ lọc','clearTaskFilter','btn')}</div>${taskChips()}${bulkBar()}${S.taskView==='kanban'?kanbanBoard(filtered):`<div class="panel"><div class="table-wrap"><table class="data-table task-table"><thead><tr><th class="col-sel">${S.me.manager?`<input type="checkbox" id="selAll" ${filtered.length&&filtered.every(x=>S.selTasks.has(x.id))?'checked':''} aria-label="Chọn tất cả công việc đang hiển thị">`:''}</th><th>Công việc / hạng mục</th><th>Người phụ trách</th><th>Ưu tiên</th><th>Deadline</th><th>Trạng thái</th><th>Kết quả thời hạn</th><th>Tiến độ</th><th>Chờ / vướng</th><th>Link sản phẩm</th></tr></thead><tbody>${taskGroups(filtered)||'<tr><td colspan="10" class="empty">Không tìm thấy công việc theo bộ lọc.</td></tr>'}</tbody></table></div></div>`}`;}
+   `${taskDayBar()}<div class="filterbar"><label class="pr-dt">Tháng sản phẩm <input type="month" id="taskProductMonth" class="control" value="${attr(selectedProductMonth())}"></label><input class="control search" id="taskSearch" placeholder="Tìm tên công việc, hạng mục, dự án..." value="${attr(S.filter)}">${projectFilter()}<select class="control" id="taskStatus" aria-label="Lọc theo trạng thái">${options(statuses,S.filterStatus,'Tất cả trạng thái')}</select><select class="control" id="taskPrio" aria-label="Lọc theo ưu tiên">${options(S.settings.priorities||[],S.filterPrio||'','Tất cả ưu tiên')}</select><select class="control" id="taskSub" aria-label="Lọc đầu việc"><option value="">Đầu việc: tất cả</option>${SUB_FILTERS.map(([v,l])=>`<option value="${v}" ${S.subFilter===v?'selected':''}>${l}</option>`).join('')}</select>${peopleFilter()}${S.me.manager&&(S.leftOnly||leftTasks().length)?button('Người làm đã nghỉ việc ('+leftTasks().length+')','leftOnly','btn'+(S.leftOnly?' btn-primary':'')):''}${S.me.manager&&S.leftOnly&&leftTasks().length?button('⇄ Chuyển việc','reassign','btn'):''}${button('Xóa bộ lọc','clearTaskFilter','btn')}</div>${taskChips()}${bulkBar()}${S.taskView==='kanban'?kanbanBoard(filtered):`<div class="panel"><div class="table-wrap"><table class="data-table task-table"><thead><tr><th class="col-sel">${S.me.manager?`<input type="checkbox" id="selAll" ${filtered.length&&filtered.every(x=>S.selTasks.has(x.id))?'checked':''} aria-label="Chọn tất cả công việc đang hiển thị">`:''}</th><th>Công việc / hạng mục</th><th>Người phụ trách</th><th>Ưu tiên</th><th>Deadline</th><th>Trạng thái</th><th>Tiến độ</th><th>Chờ / vướng</th><th>Link sản phẩm</th></tr></thead><tbody>${taskGroups(filtered)||'<tr><td colspan="9" class="empty">Không tìm thấy công việc theo bộ lọc.</td></tr>'}</tbody></table></div></div>`}`;}
   function dayMinute(iso){return Number(iso.slice(11,13))*60+Number(iso.slice(14,16));}
   // BUILD 7.2: khung giờ hành chính 08:00–18:00; phần ngoài khung là làm thêm giờ (OT).
   const TL_START=8*60,TL_END=18*60,TL_SPAN=TL_END-TL_START,TL_LANE=28;

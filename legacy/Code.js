@@ -984,6 +984,8 @@ function saveTask_(e,input) {
     if(e.manager&&input.nguoiLamCung!==undefined&&input.nguoiLamCung!==null){const act=employees_(false);
       t.nguoiLamCung=Array.from(new Set(String(Array.isArray(input.nguoiLamCung)?input.nguoiLamCung.join(','):input.nguoiLamCung).split(',').map(s=>s.trim()).filter(k=>k&&k!==t.nguoiPhuTrachId&&act.some(x=>x.key===k)))).join(',');}
     else if(!old)t.nguoiLamCung='';
+    // 2026-12-10: việc một lần đặt tiến độ 100% → tự chuyển Hoàn thành (không cần duyệt).
+    if(!(t.chuKy&&t.chuKy!=='once')&&t.trangThai!=='Hoàn thành'&&t.trangThai!=='Hủy'&&String(pct_(input.tienDo))==='100')t.trangThai='Hoàn thành';
     // BUILD 7.2: mốc hoàn thành = lúc chuyển sang "Hoàn thành" (dùng tính trễ hạn).
     if(t.trangThai==='Hoàn thành'){if(!old||old.trangThai!=='Hoàn thành')t.thoiGianHoanThanh=now_().slice(0,16);}
     else t.thoiGianHoanThanh='';
@@ -2204,7 +2206,12 @@ function apiSaveProducts(token, rows, vuongMac, taskPct, performedOn, reportKey)
         trangThai: 'Đang chờ', ghiChu: 'Ghi cùng kết quả công việc ngày ' + day
       });
     }
-    if(syncPct!==null&&syncPct!==String(task.tienDo))update_('tasks',task,{...task,tienDo:syncPct,updatedAt:ts,updatedBy:e.name});
+    if(syncPct!==null&&(syncPct!==String(task.tienDo)||syncPct==='100')){const done=syncPct==='100'&&task.trangThai!=='Hoàn thành';
+      update_('tasks',task,{...task,tienDo:syncPct,...(done?{trangThai:'Hoàn thành',thoiGianHoanThanh:ts.slice(0,16)}:{}),updatedAt:ts,updatedBy:e.name});
+      if(done)audit_(e.name,'Tự chuyển trạng thái','Công việc',task.id,{thanh:'Hoàn thành',lyDo:'Ghi kết quả tiến độ 100%'});}
+    else if(!old&&!recurring&&task.trangThai==='Hoàn thành'&&worksOn_(task,ek)&&progress!==''&&Number(progress)<100){
+      update_('tasks',task,{...task,trangThai:'Đang thực hiện',tienDo:String(progress),thoiGianHoanThanh:'',updatedAt:ts,updatedBy:e.name});
+      audit_(e.name,'Tự chuyển trạng thái','Công việc',task.id,{thanh:'Đang thực hiện',lyDo:'Ghi kết quả tiến độ '+progress+'% (sửa lại)'});}
     audit_(e.name, old ? 'Sửa báo cáo' : 'Ghi báo cáo', 'Sản phẩm', records[0].id,
       {sttBaoCao: stt, congViec: task.tenCongViec, ngayCu:priorDay||undefined, ngayThucHien: day, soDong: records.length+changes.length});
     return records;

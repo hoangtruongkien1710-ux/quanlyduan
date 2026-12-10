@@ -41,5 +41,11 @@ await t('Người ngoài ghi kết quả → bị chặn', () => rpc('apiSavePro
 await t('Người phụ trách thứ 2 đổi trạng thái', () => rpc('apiSaveTask', S.nv2.tk, { id: task.id, trangThai: 'Đang thực hiện' }));
 await t('Người ngoài đổi trạng thái → bị chặn', () => rpc('apiSaveTask', S.nv3.tk, { id: task.id, trangThai: 'Tạm hoãn' }), /quyền|chỉ|Chỉ/);
 await t('Nhân viên không tự đổi danh sách người phụ trách', async () => { await rpc('apiSaveTask', S.nv.tk, { id: task.id, nguoiLamCung: S.nv3.key }).catch(() => {}); const x = (await boot(S.gd.tk)).tasks.find(z => z.id === task.id); if (String(x.nguoiLamCung).includes(S.nv3.key)) throw new Error('đổi được'); });
+// 2026-12-10: tiến độ 100% = Hoàn thành; báo lại < 100% (sửa theo feedback) → mở lại
+const t100 = await rpc('apiSaveTask', S.gd.tk, { duAnId: pj.id, tenCongViec: 'Việc 100 ' + RUN, uuTien: 'Cao', deadline: today, trangThai: 'Đang thực hiện', nguoiPhuTrachId: S.nv.key });
+const stOf = async id => (await boot(S.gd.tk)).tasks.find(z => z.id === id);
+await t('Ghi kết quả tiến độ 100% → công việc tự Hoàn thành', async () => { await rpc('apiSaveProducts', S.nv.tk, [{ tenSanPham: 'Web xong', loaiSanPham: type, soLuong: '1', tienDo: '100', congViecId: t100.id }], null, '100', today, crypto.randomBytes(16).toString('hex')); const x = await stOf(t100.id); if (x.trangThai !== 'Hoàn thành' || !x.thoiGianHoanThanh) throw new Error(x.trangThai + ' ' + x.thoiGianHoanThanh); });
+await t('Sửa lại theo feedback: ghi kết quả 80% → mở lại Đang thực hiện', async () => { await rpc('apiSaveProducts', S.nv.tk, [{ tenSanPham: 'Sửa theo feedback', loaiSanPham: type, soLuong: '1', tienDo: '80', congViecId: t100.id }], null, '80', today, crypto.randomBytes(16).toString('hex')); const x = await stOf(t100.id); if (x.trangThai !== 'Đang thực hiện' || x.tienDo !== '80') throw new Error(x.trangThai + ' ' + x.tienDo); });
+await t('Sửa công việc đặt tiến độ 100% → tự Hoàn thành (không báo lỗi)', async () => { await rpc('apiSaveTask', S.nv.tk, { id: t100.id, tienDo: 100, trangThai: 'Đang thực hiện' }); const x = await stOf(t100.id); if (x.trangThai !== 'Hoàn thành') throw new Error(x.trangThai); });
 console.log(out.join('\n')); console.log(`\nKết quả: ${pass} đạt, ${fail} lỗi`);
 await prisma.staff.deleteMany({ where: { nguon: 'test' } }); await prisma.$disconnect(); process.exit(fail ? 1 : 0);
