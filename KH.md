@@ -269,3 +269,4 @@ Cần anh/chị chốt:
 - 2026-12-10: Nut chinh doi thanh '＋ Ghi ket qua hom nay'; '＋ Chon viec du kien' chuyen vao '⋯ Thao tac' (khong bat buoc). Test 115/115.
 - 2026-12-10: Dua nut '＋ Chon viec du kien' ve lai dau trang (theo y user), giu ten '＋ Ghi ket qua hom nay'.
 - 2026-12-10: Cong viec cu: bam 1 viec mo form 'Ghi tiep ket qua' dien san ten/loai/so luong/don vi/tien do theo lan ghi gan nhat (link de trong); ket qua cu giu nguyen.
+- 2026-12-10: Tab Cong viec cu chi hien viec Bo sung cua chinh nguoi dang nhap trong du an (viec duoc giao dung Chon viec du kien).
