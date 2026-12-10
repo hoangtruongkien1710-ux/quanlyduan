@@ -262,3 +262,4 @@ Cần anh/chị chốt:
 - 2026-12-10: Test sau khi bo duyet/han: cowork 15/15, daily 19/19, crm 7/7, phase2 31/31, rest 35/35 (107/107).
 - 2026-12-10: Ket qua cong viec: them chon nhanh 'Hom qua'; bo bang Nhan su x Thang; bo lich 12 thang + Tong theo don vi + Ket qua theo cong viec (van xem o popup cong viec). Viec hang ngay: quan ly co muc 'Ket qua cua moi nguoi' loc Hom nay/Hom qua/7 ngay/Tuy chon, Phong ban -> Nhan vien, Du an; nhom theo nguoi.
 - 2026-12-10: Xac nhan viec bo sung ghi ket qua 100% -> tu Hoan thanh (them test, e2e-daily 20/20). Khong doi code.
+- 2026-12-10: Viec co dau viec con: chi o 'Tien do cong viec (%)' quyet dinh tien do/Hoan thanh viec chinh (de trong thi giu nguyen); viec khong co dau viec con van lay tien do lon nhat cua dong. Test 110/110.

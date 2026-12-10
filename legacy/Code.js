@@ -2185,7 +2185,9 @@ function apiSaveProducts(token, rows, vuongMac, taskPct, performedOn, reportKey)
     });
     const changes=siblings.map((row,i)=>[row,updatedSiblings[i]]).filter(([before,after])=>before!==after);
     let syncPct=null;
-    if(reportedProgress&&!recurring&&task.trangThai!=='Hoàn thành'&&worksOn_(task,ek)){
+    // 2026-12-10: việc có đầu việc con → chỉ ô 'Tiến độ công việc' quyết định tiến độ / Hoàn thành; để trống thì giữ nguyên.
+    const hasSubs=list_('subtasks').some(s=>s.congViecId===task.id);
+    if(reportedProgress&&!recurring&&task.trangThai!=='Hoàn thành'&&worksOn_(task,ek)&&(progress!==''||!hasSubs)){
       const before=existingProducts().filter(r=>r.congViecId===task.id&&r.employeeKey===ek);
       const previous=latestProductProgress_(before);
       const remaining=old?before.filter(r=>!sameProductReport_(old,r)):before;
