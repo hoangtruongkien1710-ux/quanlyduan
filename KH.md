@@ -272,3 +272,4 @@ Cần anh/chị chốt:
 - 2026-12-10: Tab Cong viec cu chi hien viec Bo sung cua chinh nguoi dang nhap trong du an (viec duoc giao dung Chon viec du kien).
 - 2026-12-11: Form ghi ket qua: 'Tien do viec chinh (%)' (hien tien do hien tai, khong dien san), dong ket qua 'Tien do viec con (%)', cot bang ket qua 'Tien do viec con'. Test 115/115.
 - 2026-12-11: Them Bao cao Develop (bang moi app_bc_develop, migration 20261211090000; quyen theo chuc vu/phong ban Develop/Dev/IT/Lap trinh; giong Account nhung bo Khach hang, cot Du an). Sua bao cao: tac gia sua cua minh, GD/Tro ly GD sua duoc cua nguoi khac (giu nguoi bao cao). Test moi tests/e2e-kd.mjs 17/17; tong 132/132.
+- 2026-12-11: Bo loc thoi gian Bao cao Account/Sale/Develop: Hom nay, Hom qua, Tuan nay, Thang nay, Thang truoc, Tu ngay - den ngay, Toan bo (dung chung KD_PERIODS; Xuat Excel theo cung bo loc).
