@@ -335,6 +335,26 @@ model T_kdSale {
   @@map("app_bc_sale")
 }
 
+/// Tab APP_BC_DEVELOP
+model T_kdDev {
+  rid Int @id @default(autoincrement())
+  pos Int @default(0)
+  id String @default("")
+  ngay String @default("")
+  employeeKey String @default("")
+  duAnId String @default("")
+  noiDung String @default("")
+  ketQua String @default("")
+  tienDo String @default("")
+  ghiChu String @default("")
+  createdAt String @default("")
+  updatedAt String @default("")
+  nhanXet String @default("")
+  nguoiNhanXet String @default("")
+  @@index([pos])
+  @@map("app_bc_develop")
+}
+
 /// Tab APP_BC_GIAM_DOC
 model T_bgdRep {
   rid Int @id @default(autoincrement())

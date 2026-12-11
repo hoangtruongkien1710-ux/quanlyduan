@@ -30,7 +30,7 @@ const CFG = Object.freeze({
     // BUILD 6.0: giờ làm theo NGÀY (mỗi người × ngày × công việc một dòng, chỉ số giờ — không còn giờ bắt đầu / kết thúc).
     days: 'APP_GIO_LAM_NGAY',
     // BUILD 6.6: báo cáo công việc ngoài dự án của Account / Sale.
-    kdAcc: 'APP_BC_ACCOUNT', kdSale: 'APP_BC_SALE',
+    kdAcc: 'APP_BC_ACCOUNT', kdSale: 'APP_BC_SALE', kdDev: 'APP_BC_DEVELOP',
     // BUILD 6.8: Ban Giám đốc / Trợ lý GĐ (chuyển từ app Trợ lý Giám đốc).
     bgdRep: 'APP_BC_GIAM_DOC', bgdMeet: 'APP_CUOC_HOP', bgdTask: 'APP_NHIEM_VU_HOP', bgdHist: 'APP_LS_NHIEM_VU_HOP'
   },
@@ -79,6 +79,7 @@ const CFG = Object.freeze({
     days: ['id','ngay','employeeKey','congViecId','soGio','noiDung','ghiChu','createdAt','updatedAt','createdBy','updatedBy','duAnId','tenViecTrucTiep','tienDoNgay','trangThaiNgay'],
     kdAcc: ['id','ngay','employeeKey','duAnId','khachHang','noiDung','ketQua','tienDo','ghiChu','createdAt','updatedAt','nhanXet','nguoiNhanXet'],
     kdSale: ['id','ngay','employeeKey','noiDung','ghiChu','createdAt','updatedAt','nhanXet','nguoiNhanXet'],
+    kdDev: ['id','ngay','employeeKey','duAnId','noiDung','ketQua','tienDo','ghiChu','createdAt','updatedAt','nhanXet','nguoiNhanXet'],
     bgdRep: ['id','ngay','nguoiBaoCao','nguoiBaoCaoKey','phongBan','noiDung','telegram','danhGia','ghiChuGD','nguoiDanhGia','thoiGianDanhGia','createdAt'],
     bgdMeet: ['id','ngay','tieuDe','loai','chuTri','thanhPhan','ketLuan','nguoiLap','trangThai','linkBienBan','createdAt','updatedAt','xoaLuc','nguoiXoa'],
     bgdTask: ['id','cuocHopId','noiDung','duAn','phongBan','nguoiPhuTrach','nguoiPhoiHop','ngayGiao','han','uuTien','trangThai','tienDo','link','ghiChu','nguoiGiao','nguoiCapNhat','updatedAt','hoanThanhLuc','xoaLuc','nguoiXoa'],

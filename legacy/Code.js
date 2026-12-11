@@ -229,7 +229,7 @@ function kiemTraHeThong() {
 const REQ_T0_ = Date.now();
 let DB_ = null, PATCH_ = null;
 const SH_ = {}, LIST_ = {};
-const PATCH_KEYS_ = {bgdRep:1,bgdMeet:1,bgdTask:1,kdAcc:1,kdSale:1,days:1,projects:1,tasks:1,time:1,blockers:1,subtasks:1,products:1,proposals:1,dailyReports:1};
+const PATCH_KEYS_ = {bgdRep:1,bgdMeet:1,bgdTask:1,kdAcc:1,kdSale:1,kdDev:1,days:1,projects:1,tasks:1,time:1,blockers:1,subtasks:1,products:1,proposals:1,dailyReports:1};
 function db_() { return DB_ || (DB_ = SpreadsheetApp.openById(CFG.DB_SPREADSHEET_ID)); }
 function patchNote_(key,kind,row){
   delete LIST_[key];
@@ -249,7 +249,7 @@ const ENSURED_ = {};
 function table_(key, layout) {
   if (SH_[key]) return SH_[key];
   let sh = db_().getSheetByName(CFG.TABLES[key]);
-  if (!sh && (key === 'holidays' || key === 'subtasks' || key === 'products' || key === 'dailyReports' || key === 'proposals' || key === 'days' || key === 'kdAcc' || key === 'kdSale' || /^bgd/.test(key))) {
+  if (!sh && (key === 'holidays' || key === 'subtasks' || key === 'products' || key === 'dailyReports' || key === 'proposals' || key === 'days' || key === 'kdAcc' || key === 'kdSale' || key === 'kdDev' || /^bgd/.test(key))) {
     sh = db_().insertSheet(CFG.TABLES[key]);
     const f = CFG.FIELDS[key];
     sh.getRange(1, 1, 1, f.length).setValues([f]).setBackground('#14346d').setFontColor('#ffffff').setFontWeight('bold');
@@ -279,7 +279,7 @@ function ensureTrailingColumns_(sh, fields) {
 }
 // Bảng đọc / ghi theo TÊN cột (không theo vị trí) — chạy đúng cả trước và sau khi dọn cột.
 // BUILD 7.2: mọi bảng đọc / ghi theo TÊN cột (không theo vị trí) — xoá / chèn cột không làm lệch dữ liệu.
-const BY_HEADER_={projects:true,tasks:true,time:true,blockers:true,audit:true,config:true,holidays:true,subtasks:true,products:true,dailyReports:true,proposals:true,days:true,kdAcc:true,kdSale:true,bgdRep:true,bgdMeet:true,bgdTask:true,bgdHist:true};
+const BY_HEADER_={projects:true,tasks:true,time:true,blockers:true,audit:true,config:true,holidays:true,subtasks:true,products:true,dailyReports:true,proposals:true,days:true,kdAcc:true,kdSale:true,kdDev:true,bgdRep:true,bgdMeet:true,bgdTask:true,bgdHist:true};
 // BUILD 7.8.3: nhớ hàng tiêu đề trong MỘT lần gọi (đã đọc khi lấy dữ liệu) — bớt lượt đọc trước mỗi lần ghi.
 const HEAD_={};
 function headCols_(sh,fields) {
@@ -492,6 +492,7 @@ function readEmployeesRaw_() {
 /** BUILD 7.2 — vai trò báo cáo Account / Sale. Sếp = Giám đốc / Trợ lý GĐ (xem tất cả, nhận xét). */
 function isBoss_(e){const s=norm_(e.role)+' '+norm_(e.department);return /giamdoc|trolygiamdoc|director/.test(s);}
 function isAccount_(e){const s=norm_(e.role)+' '+norm_(e.department);return /account/.test(s)&&!isBoss_(e);}
+function isDev_(e){const r=norm_(e.role),d=norm_(e.department),t=/^(dev|it)$|develop|laptrinh|congnghethongtin/;return (t.test(r)||t.test(d))&&!isBoss_(e);}
 function isSale_(e){const s=norm_(e.role)+' '+norm_(e.department);return /sale|kinhdoanh/.test(s)&&!isBoss_(e);}
 /** BUILD 7.2 — quyền Ban Giám đốc (giống app Trợ lý GĐ): nhập = Tổng GĐ / GĐ / Trợ lý GĐ; xem & đánh giá = Tổng GĐ / GĐ. */
 function bgdRole_(e){const p=norm_(e.role),d=norm_(e.department);
@@ -613,8 +614,9 @@ function apiBgdTgSave(token,input){const e=session_(token);mustBgd_(e,true);inpu
   audit_(e.name,'Sửa','Cấu hình Telegram BGĐ','',{doiMa:!!t,xoaMa:!!input.clearToken});return apiBgdTgInfo(token);}
 function apiBgdTgTest(token){const e=session_(token);mustBgd_(e,true);const c=bgdTgCfg_();if(!c.token)throw new Error('Chưa cấu hình Telegram');const out={};
   [['chat','nhóm nhận báo cáo'],['review','nhóm nhận đánh giá']].forEach(([k,l])=>{try{bgdTgSend_('✅ Gửi thử từ app SMEE ('+tgEsc_(e.name)+') — '+l,c[k]);out[k]='ok';}catch(err){out[k]=String(err.message||err).slice(0,200);}});return out;}
-function kdAccess_(e,kind){if(isBoss_(e))return 'all';if(kind==='kdAcc'&&isAccount_(e))return 'own';if(kind==='kdSale'&&isSale_(e))return 'own';return '';}
-function publicEmp_(e){const g=bgdRole_(e);return {key:e.key,name:e.name,empId:e.empId,role:e.role,department:e.department,manager:e.manager,kdAcc:kdAccess_(e,'kdAcc'),kdSale:kdAccess_(e,'kdSale'),boss:isBoss_(e),bgdEntry:g.entry,bgdReview:g.review};}
+function kdAccess_(e,kind){if(isBoss_(e))return 'all';if(kind==='kdAcc'&&isAccount_(e))return 'own';if(kind==='kdSale'&&isSale_(e))return 'own';if(kind==='kdDev'&&isDev_(e))return 'own';return '';}
+const KD_KINDS_={kdAcc:'Báo cáo Account',kdSale:'Báo cáo Sale',kdDev:'Báo cáo Develop'};
+function publicEmp_(e){const g=bgdRole_(e);return {key:e.key,name:e.name,empId:e.empId,role:e.role,department:e.department,manager:e.manager,kdAcc:kdAccess_(e,'kdAcc'),kdSale:kdAccess_(e,'kdSale'),kdDev:kdAccess_(e,'kdDev'),boss:isBoss_(e),bgdEntry:g.entry,bgdReview:g.review};}
 /** Truy cập tạm thời KHÔNG CẦN MẬT KHẨU app, chỉ dành cho Google account đã setupApp.
  * Đây là bảo vệ tối thiểu khi tắt phân quyền nội bộ. Không dùng để mở ra công chúng.
  */
@@ -751,11 +753,12 @@ function mustWork_(t,emp){if(!emp.manager&&!worksOn_(t,emp.key))throw new Error(
 function ownTaskIds_(me){return new Set(list_('tasks').filter(t=>worksOn_(t,me.key)).map(t=>t.id));}
 function canSeeTask_(me,taskId){if(me.manager)return true;const t=find_('tasks',taskId);return worksOn_(t,me.key);}
 function mineRow_(r,me){return r.employeeKey===me.key||r.createdBy===me.key;}
-const BOOTSTRAP_SECTIONS_=['kdAcc','kdSale','bgd','dailyNotes'];
+const BOOTSTRAP_SECTIONS_=['kdAcc','kdSale','kdDev','bgd','dailyNotes'];
 function bootstrapSection_(me,section){
   switch(section){
     case 'kdAcc':
-    case 'kdSale': {
+    case 'kdSale':
+    case 'kdDev': {
       const access=kdAccess_(me,section);
       return access?list_(section).filter(x=>access==='all'||x.employeeKey===me.key).map(strip_):null;
     }
@@ -893,7 +896,7 @@ function apiReassignTasks(token,input) {
 }
 /** BUILD 7.2 — Dữ liệu (chỉ Giám đốc / Tổng GĐ): xoá dữ liệu demo [MOCK…] và làm trắng dữ liệu để triển khai mới.
  *  Không đụng: APP_CAU_HINH (thiết lập, hạng mục), APP_NGAY_NGHI, Script Properties (Telegram), sheet nhân sự. */
-const DATA_KEYS_=['projects','tasks','time','days','products','subtasks','blockers','proposals','dailyReports','kdAcc','kdSale','bgdRep','bgdMeet','bgdTask','bgdHist','audit'];
+const DATA_KEYS_=['projects','tasks','time','days','products','subtasks','blockers','proposals','dailyReports','kdAcc','kdSale','kdDev','bgdRep','bgdMeet','bgdTask','bgdHist','audit'];
 function mustDataAdmin_(e){if(!(e.manager&&bgdRole_(e).review))throw new Error('Chỉ Giám đốc / Tổng Giám đốc được thực hiện.');}
 function dataSheet_(k){return db_().getSheetByName(CFG.TABLES[k]);}
 function dataDelRows_(sh,idx){const rows=idx.map(i=>i+1).sort((a,b)=>a-b);for(let i=rows.length-1;i>=0;){let end=rows[i],st=end;while(i>0&&rows[i-1]===st-1){i--;st--;}
@@ -1676,31 +1679,31 @@ function apiResultToDaily(token,productId,on){
 /** BUILD 7.2 — Tạo việc bổ sung: nhân viên tự tạo (giao cho chính mình), quản lý tạo cho bất kỳ ai. Không cần duyệt. */
 /** BUILD 7.2 — Lưu báo cáo Account / Sale (chỉ dòng của chính mình). */
 function apiSaveKd(token,kind,input) {
-  const e=session_(token);if(kind!=='kdAcc'&&kind!=='kdSale')throw new Error('Loại báo cáo không hợp lệ.');
+  const e=session_(token);if(!KD_KINDS_[kind])throw new Error('Loại báo cáo không hợp lệ.');
   if(!kdAccess_(e,kind))throw new Error('Bạn không có quyền với báo cáo này.');input=input||{};
   return guardedP_(()=>{
     const old=input.id?find_(kind,input.id):null;if(input.id&&!old)throw new Error('Không tìm thấy dòng báo cáo.');
-    if(old&&old.employeeKey!==e.key)throw new Error('Bạn chỉ sửa được báo cáo của chính mình.');
+    if(old&&old.employeeKey!==e.key&&!isBoss_(e))throw new Error('Bạn chỉ sửa được báo cáo của chính mình.');
     const day=parseDate_(input.ngay)||now_().slice(0,10);if(day>now_().slice(0,10))throw new Error('Không báo cáo cho ngày sau hôm nay.');
     const nd=trimmed_(input.noiDung,8000);if(!nd)throw new Error('Nhập nội dung công việc.');let rec;
-    if(kind==='kdAcc'){const pj=input.duAnId?find_('projects',input.duAnId):null;const pr=String(input.tienDo==null?'':input.tienDo).trim();let pct='';
+    if(kind==='kdAcc'||kind==='kdDev'){const pj=input.duAnId?find_('projects',input.duAnId):null;const pr=String(input.tienDo==null?'':input.tienDo).trim();let pct='';
       if(pr!==''){const n=Math.round(Number(pr));if(!isFinite(n)||n<0||n>100)throw new Error('Tiến độ phải từ 0 đến 100%.');pct=String(n);}
-      rec={duAnId:pj?pj.id:'',khachHang:trimmed_(input.khachHang,300)||(pj?pj.tenDuAn:''),noiDung:nd,ketQua:trimmed_(input.ketQua,4000),tienDo:pct,ghiChu:trimmed_(input.ghiChu,2000)};}
+      rec={duAnId:pj?pj.id:'',noiDung:nd,ketQua:trimmed_(input.ketQua,4000),tienDo:pct,ghiChu:trimmed_(input.ghiChu,2000)};if(kind==='kdAcc')rec.khachHang=trimmed_(input.khachHang,300)||(pj?pj.tenDuAn:'');}
     else rec={noiDung:nd,ghiChu:trimmed_(input.ghiChu,2000)};
-    Object.assign(rec,{id:old?old.id:uuid_(),ngay:day,employeeKey:e.key,createdAt:old?old.createdAt:now_(),updatedAt:now_(),nhanXet:old?old.nhanXet||'':'',nguoiNhanXet:old?old.nguoiNhanXet||'':''});
-    old?update_(kind,old,rec):append_(kind,rec);audit_(e.name,old?'Sửa':'Ghi',kind==='kdAcc'?'Báo cáo Account':'Báo cáo Sale',rec.id,{ngay:day});return rec;
+    Object.assign(rec,{id:old?old.id:uuid_(),ngay:day,employeeKey:old?old.employeeKey:e.key,createdAt:old?old.createdAt:now_(),updatedAt:now_(),nhanXet:old?old.nhanXet||'':'',nguoiNhanXet:old?old.nguoiNhanXet||'':''});
+    old?update_(kind,old,rec):append_(kind,rec);audit_(e.name,old?'Sửa':'Ghi',KD_KINDS_[kind],rec.id,{ngay:day});return rec;
   });
 }
 function apiDeleteKd(token,kind,id) {
-  const e=session_(token);if(!kdAccess_(e,kind))throw new Error('Bạn không có quyền với báo cáo này.');
+  const e=session_(token);if(!KD_KINDS_[kind])throw new Error('Loại báo cáo không hợp lệ.');if(!kdAccess_(e,kind))throw new Error('Bạn không có quyền với báo cáo này.');
   return guardedP_(()=>{const r=find_(kind,id);if(!r)throw new Error('Không tìm thấy dòng báo cáo.');if(r.employeeKey!==e.key&&!isBoss_(e))throw new Error('Bạn chỉ xoá được báo cáo của chính mình.');
-    remove_(kind,r);audit_(e.name,'Xóa',kind==='kdAcc'?'Báo cáo Account':'Báo cáo Sale',id,{ngay:r.ngay});return true;});
+    remove_(kind,r);audit_(e.name,'Xóa',KD_KINDS_[kind],id,{ngay:r.ngay});return true;});
 }
 /** Nhận xét của Giám đốc / Trợ lý GĐ trên một dòng báo cáo. */
 function apiKdComment(token,kind,id,text) {
-  const e=session_(token);if(!isBoss_(e))throw new Error('Chỉ Giám đốc / Trợ lý GĐ được nhận xét.');if(kind!=='kdAcc'&&kind!=='kdSale')throw new Error('Loại báo cáo không hợp lệ.');
+  const e=session_(token);if(!isBoss_(e))throw new Error('Chỉ Giám đốc / Trợ lý GĐ được nhận xét.');if(!KD_KINDS_[kind])throw new Error('Loại báo cáo không hợp lệ.');
   return guardedP_(()=>{const r=find_(kind,id);if(!r)throw new Error('Không tìm thấy dòng báo cáo.');const n=strip_(r);n.nhanXet=trimmed_(text,1000);n.nguoiNhanXet=n.nhanXet?e.name:'';n.updatedAt=now_();update_(kind,r,n);
-    audit_(e.name,'Nhận xét',kind==='kdAcc'?'Báo cáo Account':'Báo cáo Sale',id,{nhanXet:n.nhanXet});return n;});
+    audit_(e.name,'Nhận xét',KD_KINDS_[kind],id,{nhanXet:n.nhanXet});return n;});
 }
 /** BUILD 7.2 — Dọn cột thừa: cột có tiêu đề không còn trong danh sách cột của app (vd nguoiLamCung, gioLamId). Sao lưu tab trước, chỉ xoá đúng các cột đó.
  * Không đụng sheet nhân sự (không thuộc CFG.TABLES). */
